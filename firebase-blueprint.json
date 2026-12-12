@@ -1,0 +1,380 @@
+{
+  "entities": {
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Pengaturan usaha, target laba, thermal printer, metode akuntansi, dan periode tutup buku untuk satu pemilik.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "businessName": { "type": "string", "maxLength": 120 },
+        "ownerName": { "type": "string", "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 300 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 120 },
+        "planningCapital": { "type": "number" },
+        "initialProfitTarget": { "type": "number" },
+        "growthProfitTarget": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 10 },
+        "timezone": { "type": "string", "maxLength": 40 },
+        "accountingMethod": { "type": "string", "maxLength": 30 },
+        "costingMethod": { "type": "string", "maxLength": 40 },
+        "thermalPaperWidth": { "type": "string", "enum": ["58mm", "80mm"] },
+        "receiptFooter": { "type": "string", "maxLength": 240 },
+        "allocationMethod": { "type": "string", "enum": ["revenue", "equal"] },
+        "closedPeriods": { "type": "array" },
+        "masterSeeded": { "type": "boolean" },
+        "allowPartialPayment": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessName", "planningCapital", "initialProfitTarget", "growthProfitTarget", "thermalPaperWidth", "allocationMethod", "masterSeeded"]
+    },
+    "BusinessUnit": {
+      "title": "BusinessUnit",
+      "description": "Lima unit bisnis inti Ruang Enter.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "code": { "type": "string", "enum": ["STORE", "CASH", "LEGAL", "COSTUME", "DIGITAL"] },
+        "name": { "type": "string", "maxLength": 80 },
+        "revenueModel": { "type": "string", "maxLength": 300 },
+        "plannedCapital": { "type": "number" },
+        "monthlyTarget": { "type": "number" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["ownerId", "code", "name", "revenueModel", "plannedCapital", "monthlyTarget", "active"]
+    },
+    "Account": {
+      "title": "Account",
+      "description": "Akun Chart of Accounts (CoA) akuntansi akrual.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "code": { "type": "string", "maxLength": 16, "pattern": "^[0-9]{4}$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "group": { "type": "string", "enum": ["Aset", "Kewajiban", "Ekuitas", "Pengurang Ekuitas", "Pendapatan", "Beban"] },
+        "normalBalance": { "type": "string", "enum": ["DEBIT", "CREDIT"] },
+        "isCashAccount": { "type": "boolean" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["ownerId", "code", "name", "group", "normalBalance", "isCashAccount", "active"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Master kategori produk, jasa, dan beban operasional.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 80 },
+        "kind": { "type": "string", "enum": ["PRODUCT", "SERVICE", "EXPENSE", "COSTUME"] },
+        "unitCode": { "type": "string", "maxLength": 20 }
+      },
+      "required": ["ownerId", "name", "kind"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Master supplier barang dagang dan perlengkapan.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 240 },
+        "notes": { "type": "string", "maxLength": 300 }
+      },
+      "required": ["ownerId", "name"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Master pelanggan privat.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 240 },
+        "notes": { "type": "string", "maxLength": 300 }
+      },
+      "required": ["ownerId", "name"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Master produk barang dagang Enter Store.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "sku": { "type": "string", "maxLength": 40 },
+        "name": { "type": "string", "maxLength": 140 },
+        "brand": { "type": "string", "maxLength": 80 },
+        "categoryName": { "type": "string", "maxLength": 80 },
+        "supplierName": { "type": "string", "maxLength": 120 },
+        "unitCode": { "type": "string", "maxLength": 20 },
+        "purchasePrice": { "type": "number" },
+        "shippingCost": { "type": "number" },
+        "extraCost": { "type": "number" },
+        "avgCost": { "type": "number" },
+        "sellPrice": { "type": "number" },
+        "targetMarginPct": { "type": "number" },
+        "stock": { "type": "number" },
+        "minStock": { "type": "number" },
+        "unitLabel": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["ACTIVE", "ARCHIVED"] },
+        "usedInTransactions": { "type": "boolean" },
+        "pendingSupplierCost": { "type": "number" },
+        "priceHistory": { "type": "array" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["ownerId", "sku", "name", "unitCode", "purchasePrice", "avgCost", "sellPrice", "stock", "minStock", "status"]
+    },
+    "ServiceItem": {
+      "title": "ServiceItem",
+      "description": "Master katalog jasa untuk Enter Legal dan Enter Digital.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "code": { "type": "string", "maxLength": 40 },
+        "name": { "type": "string", "maxLength": 140 },
+        "unitCode": { "type": "string", "enum": ["LEGAL", "DIGITAL"] },
+        "standardRate": { "type": "number" },
+        "directCostEstimate": { "type": "number" },
+        "estimatedTime": { "type": "string", "maxLength": 60 },
+        "unitLabel": { "type": "string", "maxLength": 30 },
+        "status": { "type": "string", "enum": ["ACTIVE", "ARCHIVED"] }
+      },
+      "required": ["ownerId", "code", "name", "unitCode", "standardRate", "directCostEstimate", "status"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Riwayat mutasi stok dan HPP Moving Weighted Average.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "movementDate": { "type": "string", "maxLength": 20 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 140 },
+        "sku": { "type": "string", "maxLength": 40 },
+        "type": { "type": "string", "enum": ["PURCHASE", "SALE", "RETURN_IN", "ADJUSTMENT_IN", "ADJUSTMENT_OUT", "VOID_RESTORE"] },
+        "qtyDelta": { "type": "number" },
+        "unitCost": { "type": "number" },
+        "avgCostAfter": { "type": "number" },
+        "stockAfter": { "type": "number" },
+        "refType": { "type": "string", "maxLength": 40 },
+        "refId": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 240 }
+      },
+      "required": ["ownerId", "movementDate", "productId", "type", "qtyDelta", "unitCost", "stockAfter"]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Jurnal umum akuntansi akrual yang seimbang (totalDebit == totalCredit) dan immutable.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "entryNumber": { "type": "string", "maxLength": 60 },
+        "entryDate": { "type": "string", "maxLength": 20 },
+        "unitCode": { "type": "string", "maxLength": 20 },
+        "refType": { "type": "string", "maxLength": 40 },
+        "refId": { "type": "string", "maxLength": 128 },
+        "description": { "type": "string", "maxLength": 300 },
+        "lines": { "type": "array" },
+        "totalDebit": { "type": "number" },
+        "totalCredit": { "type": "number" },
+        "status": { "type": "string", "enum": ["POSTED", "REVERSED"] },
+        "reversesId": { "type": "string", "maxLength": 128 },
+        "idempotencyKey": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["ownerId", "entryNumber", "entryDate", "unitCode", "refType", "description", "lines", "totalDebit", "totalCredit", "status"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Transaksi penjualan Integrated POS dengan snapshot harga jual dan HPP.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "invoiceNumber": { "type": "string", "maxLength": 60 },
+        "saleDate": { "type": "string", "maxLength": 20 },
+        "unitCode": { "type": "string", "maxLength": 20 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "total": { "type": "number" },
+        "hppTotal": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "changeAmount": { "type": "number" },
+        "remainingReceivable": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["TUNAI", "TRANSFER", "QRIS"] },
+        "cashAccountCode": { "type": "string", "maxLength": 16 },
+        "status": { "type": "string", "enum": ["COMPLETED", "RETURNED", "VOIDED"] },
+        "voidReason": { "type": "string", "maxLength": 240 },
+        "journalEntryId": { "type": "string", "maxLength": 128 },
+        "idempotencyKey": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["ownerId", "invoiceNumber", "saleDate", "unitCode", "items", "subtotal", "discount", "total", "hppTotal", "paidAmount", "remainingReceivable", "paymentMethod", "status"]
+    },
+    "CashTransaction": {
+      "title": "CashTransaction",
+      "description": "Transaksi tarik tunai Enter Cash dengan pemisahan nominal pokok dan fee.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "txNumber": { "type": "string", "maxLength": 60 },
+        "txDate": { "type": "string", "maxLength": 20 },
+        "principalAmount": { "type": "number" },
+        "customerFee": { "type": "number" },
+        "providerFee": { "type": "number" },
+        "netFee": { "type": "number" },
+        "sourceAccountCode": { "type": "string", "maxLength": 16 },
+        "destAccountCode": { "type": "string", "maxLength": 16 },
+        "providerRef": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["SUCCESS", "FAILED", "CANCELLED"] },
+        "notes": { "type": "string", "maxLength": 240 },
+        "journalEntryId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["ownerId", "txNumber", "txDate", "principalAmount", "customerFee", "providerFee", "netFee", "sourceAccountCode", "destAccountCode", "status"]
+    },
+    "ServiceOrder": {
+      "title": "ServiceOrder",
+      "description": "Pesanan jasa Enter Legal dan Enter Digital berbasis akuntansi akrual.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "orderNumber": { "type": "string", "maxLength": 60 },
+        "orderDate": { "type": "string", "maxLength": 20 },
+        "targetDate": { "type": "string", "maxLength": 20 },
+        "unitCode": { "type": "string", "enum": ["LEGAL", "DIGITAL"] },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "serviceName": { "type": "string", "maxLength": 160 },
+        "quantity": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "totalFee": { "type": "number" },
+        "directCost": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "remainingReceivable": { "type": "number" },
+        "cashAccountCode": { "type": "string", "maxLength": 16 },
+        "status": { "type": "string", "enum": ["Baru", "Menunggu Dokumen", "Diproses", "Selesai", "Diserahkan", "Dibatalkan"] },
+        "documentChecklist": { "type": "string", "maxLength": 300 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "revenueRecognized": { "type": "boolean" },
+        "journalEntryId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["ownerId", "orderNumber", "orderDate", "unitCode", "customerName", "serviceName", "quantity", "totalFee", "directCost", "paidAmount", "remainingReceivable", "status"]
+    },
+    "RentalItem": {
+      "title": "RentalItem",
+      "description": "Koleksi baju adat anak dan perlengkapan acara Enter Costume.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "code": { "type": "string", "maxLength": 40 },
+        "name": { "type": "string", "maxLength": 140 },
+        "size": { "type": "string", "maxLength": 40 },
+        "categoryName": { "type": "string", "maxLength": 80 },
+        "purchaseCost": { "type": "number" },
+        "rentalPrice": { "type": "number" },
+        "defaultDeposit": { "type": "number" },
+        "condition": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["Tersedia", "Dipesan", "Disewa", "Terlambat", "Perawatan", "Rusak", "Tidak Aktif"] }
+      },
+      "required": ["ownerId", "code", "name", "size", "purchaseCost", "rentalPrice", "status"]
+    },
+    "RentalOrder": {
+      "title": "RentalOrder",
+      "description": "Booking penyewaan Enter Costume dengan deposit kewajiban dan pencegahan bentrok.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "orderNumber": { "type": "string", "maxLength": 60 },
+        "rentalItemId": { "type": "string", "maxLength": 128 },
+        "rentalItemName": { "type": "string", "maxLength": 140 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "endDate": { "type": "string", "maxLength": 20 },
+        "rentalFee": { "type": "number" },
+        "depositAmount": { "type": "number" },
+        "depositStatus": { "type": "string", "enum": ["HELD", "REFUNDED", "APPLIED", "NONE"] },
+        "lateFee": { "type": "number" },
+        "damageFee": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "remainingReceivable": { "type": "number" },
+        "cashAccountCode": { "type": "string", "maxLength": 16 },
+        "status": { "type": "string", "enum": ["Dipesan", "Disewa", "Terlambat", "Dikembalikan", "Dibatalkan"] },
+        "returnCondition": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["ownerId", "orderNumber", "rentalItemId", "customerName", "startDate", "endDate", "rentalFee", "depositAmount", "depositStatus", "status"]
+    },
+    "FixedAsset": {
+      "title": "FixedAsset",
+      "description": "Aset tetap usaha dan jadwal penyusutan serta riwayat perawatan.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "code": { "type": "string", "maxLength": 40 },
+        "name": { "type": "string", "maxLength": 140 },
+        "unitCode": { "type": "string", "maxLength": 20 },
+        "accountCode": { "type": "string", "maxLength": 16 },
+        "acquisitionDate": { "type": "string", "maxLength": 20 },
+        "acquisitionCost": { "type": "number" },
+        "usefulLifeMonths": { "type": "number" },
+        "accumulatedDepreciation": { "type": "number" },
+        "maintenanceNote": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["ACTIVE", "MAINTENANCE", "DISPOSED"] }
+      },
+      "required": ["ownerId", "code", "name", "unitCode", "acquisitionCost", "usefulLifeMonths", "status"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Catatan audit untuk seluruh aktivitas penting pemilik.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "maxLength": 80 },
+        "entity": { "type": "string", "maxLength": 60 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 300 },
+        "timestamp": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "action", "entity", "summary", "timestamp"]
+    },
+    "BackupLog": {
+      "title": "BackupLog",
+      "description": "Riwayat backup dan uji pemulihan database harian.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "backupDate": { "type": "string", "maxLength": 40 },
+        "sizeBytes": { "type": "number" },
+        "recordCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["SUCCESS", "FAILED", "RESTORED"] },
+        "notes": { "type": "string", "maxLength": 240 }
+      },
+      "required": ["ownerId", "backupDate", "sizeBytes", "recordCount", "status"]
+    }
+  },
+  "firestore": {
+    "/settings/{ownerId}": { "schema": "AppSettings", "description": "Pengaturan usaha per pemilik" },
+    "/business_units/{unitId}": { "schema": "BusinessUnit", "description": "Master lima unit bisnis" },
+    "/accounts/{accountId}": { "schema": "Account", "description": "Chart of Accounts akuntansi" },
+    "/categories/{categoryId}": { "schema": "Category", "description": "Master kategori" },
+    "/suppliers/{supplierId}": { "schema": "Supplier", "description": "Master supplier" },
+    "/customers/{customerId}": { "schema": "Customer", "description": "Master pelanggan privat" },
+    "/products/{productId}": { "schema": "Product", "description": "Master produk barang" },
+    "/services/{serviceId}": { "schema": "ServiceItem", "description": "Master jasa layanan" },
+    "/stock_movements/{movementId}": { "schema": "StockMovement", "description": "Mutasi stok dan HPP" },
+    "/journal_entries/{entryId}": { "schema": "JournalEntry", "description": "Jurnal umum akrual immutable" },
+    "/sales/{saleId}": { "schema": "Sale", "description": "Transaksi POS" },
+    "/cash_transactions/{txId}": { "schema": "CashTransaction", "description": "Transaksi Enter Cash" },
+    "/service_orders/{orderId}": { "schema": "ServiceOrder", "description": "Order jasa Legal & Digital" },
+    "/rental_items/{itemId}": { "schema": "RentalItem", "description": "Koleksi baju adat Enter Costume" },
+    "/rental_orders/{orderId}": { "schema": "RentalOrder", "description": "Booking rental Enter Costume" },
+    "/fixed_assets/{assetId}": { "schema": "FixedAsset", "description": "Aset usaha dan perawatan" },
+    "/audit_logs/{logId}": { "schema": "AuditLog", "description": "Log audit aktivitas penting" },
+    "/backup_logs/{logId}": { "schema": "BackupLog", "description": "Riwayat backup & uji restore" }
+  }
+}

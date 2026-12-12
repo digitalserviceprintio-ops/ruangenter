@@ -1,0 +1,538 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwnerResource() {
+      return isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    function isOwnerIncoming() {
+      return isSignedIn() && incoming().ownerId == request.auth.uid;
+    }
+
+    function strOk(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function reqStr(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function optStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function numOk(val) {
+      return (val is int || val is float) && val >= -1000000000000 && val <= 1000000000000;
+    }
+
+    function nonNegNum(val) {
+      return (val is int || val is float) && val >= 0 && val <= 1000000000000;
+    }
+
+    function isValidUnitCode(code) {
+      return code in ['STORE', 'CASH', 'LEGAL', 'COSTUME', 'DIGITAL', 'GENERAL'];
+    }
+
+    function ownerUnchanged() {
+      return incoming().ownerId == existing().ownerId;
+    }
+
+    // Settings (one doc per ownerId)
+    function isValidSettings(d) {
+      return d.keys().hasAll(['ownerId', 'businessName', 'planningCapital', 'initialProfitTarget', 'growthProfitTarget', 'thermalPaperWidth', 'allocationMethod', 'masterSeeded'])
+        && d.keys().hasOnly(['ownerId', 'businessName', 'ownerName', 'address', 'phone', 'email', 'planningCapital', 'initialProfitTarget', 'growthProfitTarget', 'currency', 'timezone', 'accountingMethod', 'costingMethod', 'thermalPaperWidth', 'receiptFooter', 'allocationMethod', 'closedPeriods', 'masterSeeded', 'allowPartialPayment', 'updatedAt'])
+        && d.ownerId == request.auth.uid
+        && reqStr(d.businessName, 120)
+        && optStr(d, 'ownerName', 120)
+        && optStr(d, 'address', 300)
+        && optStr(d, 'phone', 40)
+        && optStr(d, 'email', 120)
+        && nonNegNum(d.planningCapital)
+        && nonNegNum(d.initialProfitTarget)
+        && nonNegNum(d.growthProfitTarget)
+        && optStr(d, 'currency', 10)
+        && optStr(d, 'timezone', 40)
+        && optStr(d, 'accountingMethod', 30)
+        && optStr(d, 'costingMethod', 40)
+        && d.thermalPaperWidth in ['58mm', '80mm']
+        && optStr(d, 'receiptFooter', 240)
+        && d.allocationMethod in ['revenue', 'equal']
+        && (!('closedPeriods' in d) || (d.closedPeriods is list && d.closedPeriods.size() <= 120 && (d.closedPeriods.size() == 0 || d.closedPeriods[0] is string)))
+        && d.masterSeeded is bool
+        && (!('allowPartialPayment' in d) || d.allowPartialPayment is bool)
+        && optStr(d, 'updatedAt', 40);
+    }
+
+    match /settings/{ownerId} {
+      allow get: if isSignedIn() && isValidId(ownerId) && ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(ownerId) && ownerId == request.auth.uid && isValidSettings(incoming());
+      allow update: if isSignedIn() && isValidId(ownerId) && ownerId == request.auth.uid && isValidSettings(incoming()) && ownerUnchanged();
+      allow delete: if false;
+    }
+
+    // Business Units
+    function isValidBusinessUnit(d) {
+      return d.keys().hasAll(['ownerId', 'code', 'name', 'revenueModel', 'plannedCapital', 'monthlyTarget', 'active'])
+        && d.keys().hasOnly(['ownerId', 'code', 'name', 'revenueModel', 'plannedCapital', 'monthlyTarget', 'active'])
+        && d.ownerId == request.auth.uid
+        && d.code in ['STORE', 'CASH', 'LEGAL', 'COSTUME', 'DIGITAL']
+        && reqStr(d.name, 80)
+        && reqStr(d.revenueModel, 300)
+        && nonNegNum(d.plannedCapital)
+        && nonNegNum(d.monthlyTarget)
+        && d.active is bool;
+    }
+
+    match /business_units/{unitId} {
+      allow get: if isValidId(unitId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isValidId(unitId) && isOwnerIncoming() && isValidBusinessUnit(incoming());
+      allow update: if isValidId(unitId) && isOwnerResource() && isValidBusinessUnit(incoming()) && ownerUnchanged() && incoming().code == existing().code;
+      allow delete: if false;
+    }
+
+    // Chart of Accounts
+    function isValidAccount(d) {
+      return d.keys().hasAll(['ownerId', 'code', 'name', 'group', 'normalBalance', 'isCashAccount', 'active'])
+        && d.keys().hasOnly(['ownerId', 'code', 'name', 'group', 'normalBalance', 'isCashAccount', 'active'])
+        && d.ownerId == request.auth.uid
+        && d.code is string && d.code.size() == 4 && d.code.matches('^[0-9]{4}$')
+        && reqStr(d.name, 120)
+        && d.group in ['Aset', 'Kewajiban', 'Ekuitas', 'Pengurang Ekuitas', 'Pendapatan', 'Beban']
+        && d.normalBalance in ['DEBIT', 'CREDIT']
+        && d.isCashAccount is bool
+        && d.active is bool;
+    }
+
+    match /accounts/{accountId} {
+      allow get: if isValidId(accountId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isValidId(accountId) && isOwnerIncoming() && isValidAccount(incoming());
+      allow update: if isValidId(accountId) && isOwnerResource() && isValidAccount(incoming()) && ownerUnchanged() && incoming().code == existing().code;
+      allow delete: if false;
+    }
+
+    // Categories
+    function isValidCategory(d) {
+      return d.keys().hasAll(['ownerId', 'name', 'kind'])
+        && d.keys().hasOnly(['ownerId', 'name', 'kind', 'unitCode'])
+        && d.ownerId == request.auth.uid
+        && reqStr(d.name, 80)
+        && d.kind in ['PRODUCT', 'SERVICE', 'EXPENSE', 'COSTUME']
+        && optStr(d, 'unitCode', 20);
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isValidId(categoryId) && isOwnerIncoming() && isValidCategory(incoming());
+      allow update: if isValidId(categoryId) && isOwnerResource() && isValidCategory(incoming()) && ownerUnchanged();
+      allow delete: if isValidId(categoryId) && isOwnerResource();
+    }
+
+    // Suppliers
+    function isValidSupplier(d) {
+      return d.keys().hasAll(['ownerId', 'name'])
+        && d.keys().hasOnly(['ownerId', 'name', 'phone', 'address', 'notes'])
+        && d.ownerId == request.auth.uid
+        && reqStr(d.name, 120)
+        && optStr(d, 'phone', 40)
+        && optStr(d, 'address', 240)
+        && optStr(d, 'notes', 300);
+    }
+
+    match /suppliers/{supplierId} {
+      allow get: if isValidId(supplierId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isValidId(supplierId) && isOwnerIncoming() && isValidSupplier(incoming());
+      allow update: if isValidId(supplierId) && isOwnerResource() && isValidSupplier(incoming()) && ownerUnchanged();
+      allow delete: if isValidId(supplierId) && isOwnerResource();
+    }
+
+    // Customers (PII strictly owner-only)
+    function isValidCustomer(d) {
+      return d.keys().hasAll(['ownerId', 'name'])
+        && d.keys().hasOnly(['ownerId', 'name', 'phone', 'address', 'notes'])
+        && d.ownerId == request.auth.uid
+        && reqStr(d.name, 120)
+        && optStr(d, 'phone', 40)
+        && optStr(d, 'address', 240)
+        && optStr(d, 'notes', 300);
+    }
+
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isValidId(customerId) && isOwnerIncoming() && isValidCustomer(incoming());
+      allow update: if isValidId(customerId) && isOwnerResource() && isValidCustomer(incoming()) && ownerUnchanged();
+      allow delete: if isValidId(customerId) && isOwnerResource();
+    }
+
+    // Products
+    function isValidProduct(d) {
+      return d.keys().hasAll(['ownerId', 'sku', 'name', 'unitCode', 'purchasePrice', 'avgCost', 'sellPrice', 'stock', 'minStock', 'status'])
+        && d.keys().hasOnly(['ownerId', 'sku', 'name', 'brand', 'categoryName', 'supplierName', 'unitCode', 'purchasePrice', 'shippingCost', 'extraCost', 'avgCost', 'sellPrice', 'targetMarginPct', 'stock', 'minStock', 'unitLabel', 'status', 'usedInTransactions', 'pendingSupplierCost', 'priceHistory', 'updatedAt'])
+        && d.ownerId == request.auth.uid
+        && reqStr(d.sku, 40)
+        && reqStr(d.name, 140)
+        && optStr(d, 'brand', 80)
+        && optStr(d, 'categoryName', 80)
+        && optStr(d, 'supplierName', 120)
+        && isValidUnitCode(d.unitCode)
+        && nonNegNum(d.purchasePrice)
+        && (!('shippingCost' in d) || nonNegNum(d.shippingCost))
+        && (!('extraCost' in d) || nonNegNum(d.extraCost))
+        && nonNegNum(d.avgCost)
+        && nonNegNum(d.sellPrice)
+        && (!('targetMarginPct' in d) || (numOk(d.targetMarginPct) && d.targetMarginPct >= 0 && d.targetMarginPct <= 99))
+        && numOk(d.stock)
+        && nonNegNum(d.minStock)
+        && optStr(d, 'unitLabel', 20)
+        && d.status in ['ACTIVE', 'ARCHIVED']
+        && (!('usedInTransactions' in d) || d.usedInTransactions is bool)
+        && (!('pendingSupplierCost' in d) || nonNegNum(d.pendingSupplierCost))
+        && (!('priceHistory' in d) || (d.priceHistory is list && d.priceHistory.size() <= 30 && (d.priceHistory.size() == 0 || d.priceHistory[0] is map)))
+        && optStr(d, 'updatedAt', 40);
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isValidId(productId) && isOwnerIncoming() && isValidProduct(incoming());
+      allow update: if isValidId(productId) && isOwnerResource() && isValidProduct(incoming()) && ownerUnchanged();
+      // BR-003: Products used in transactions cannot be permanently deleted
+      allow delete: if isValidId(productId) && isOwnerResource() && existing().usedInTransactions != true;
+    }
+
+    // Services
+    function isValidService(d) {
+      return d.keys().hasAll(['ownerId', 'code', 'name', 'unitCode', 'standardRate', 'directCostEstimate', 'status'])
+        && d.keys().hasOnly(['ownerId', 'code', 'name', 'unitCode', 'standardRate', 'directCostEstimate', 'estimatedTime', 'unitLabel', 'status'])
+        && d.ownerId == request.auth.uid
+        && reqStr(d.code, 40)
+        && reqStr(d.name, 140)
+        && d.unitCode in ['LEGAL', 'DIGITAL']
+        && nonNegNum(d.standardRate)
+        && nonNegNum(d.directCostEstimate)
+        && optStr(d, 'estimatedTime', 60)
+        && optStr(d, 'unitLabel', 30)
+        && d.status in ['ACTIVE', 'ARCHIVED'];
+    }
+
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isValidId(serviceId) && isOwnerIncoming() && isValidService(incoming());
+      allow update: if isValidId(serviceId) && isOwnerResource() && isValidService(incoming()) && ownerUnchanged();
+      allow delete: if isValidId(serviceId) && isOwnerResource();
+    }
+
+    // Stock Movements (immutable audit ledger)
+    function isValidStockMovement(d) {
+      return d.keys().hasAll(['ownerId', 'movementDate', 'productId', 'type', 'qtyDelta', 'unitCost', 'stockAfter'])
+        && d.keys().hasOnly(['ownerId', 'movementDate', 'productId', 'productName', 'sku', 'type', 'qtyDelta', 'unitCost', 'avgCostAfter', 'stockAfter', 'refType', 'refId', 'notes'])
+        && d.ownerId == request.auth.uid
+        && reqStr(d.movementDate, 20)
+        && reqStr(d.productId, 128)
+        && optStr(d, 'productName', 140)
+        && optStr(d, 'sku', 40)
+        && d.type in ['PURCHASE', 'SALE', 'RETURN_IN', 'ADJUSTMENT_IN', 'ADJUSTMENT_OUT', 'VOID_RESTORE']
+        && numOk(d.qtyDelta)
+        && nonNegNum(d.unitCost)
+        && (!('avgCostAfter' in d) || nonNegNum(d.avgCostAfter))
+        && numOk(d.stockAfter)
+        && optStr(d, 'refType', 40)
+        && optStr(d, 'refId', 128)
+        && optStr(d, 'notes', 240);
+    }
+
+    match /stock_movements/{movementId} {
+      allow get: if isValidId(movementId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isValidId(movementId) && isOwnerIncoming() && isValidStockMovement(incoming());
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Journal Entries (BR-003 immutable, BR-013 balanced, BR-004 reversed only)
+    function isValidJournalEntry(d) {
+      return d.keys().hasAll(['ownerId', 'entryNumber', 'entryDate', 'unitCode', 'refType', 'description', 'lines', 'totalDebit', 'totalCredit', 'status'])
+        && d.keys().hasOnly(['ownerId', 'entryNumber', 'entryDate', 'unitCode', 'refType', 'refId', 'description', 'lines', 'totalDebit', 'totalCredit', 'status', 'reversesId', 'idempotencyKey', 'createdAt'])
+        && d.ownerId == request.auth.uid
+        && reqStr(d.entryNumber, 60)
+        && reqStr(d.entryDate, 20)
+        && isValidUnitCode(d.unitCode)
+        && reqStr(d.refType, 40)
+        && optStr(d, 'refId', 128)
+        && reqStr(d.description, 300)
+        && d.lines is list && d.lines.size() >= 2 && d.lines.size() <= 20
+        && d.lines[0] is map
+        && nonNegNum(d.totalDebit)
+        && nonNegNum(d.totalCredit)
+        && d.totalDebit > 0
+        && d.totalDebit == d.totalCredit
+        && d.status in ['POSTED', 'REVERSED']
+        && optStr(d, 'reversesId', 128)
+        && optStr(d, 'idempotencyKey', 128)
+        && optStr(d, 'createdAt', 40);
+    }
+
+    match /journal_entries/{entryId} {
+      allow get: if isValidId(entryId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isValidId(entryId) && isOwnerIncoming() && isValidJournalEntry(incoming()) && incoming().status == 'POSTED';
+      // Only allow marking POSTED -> REVERSED; no direct editing of amounts/lines
+      allow update: if isValidId(entryId) && isOwnerResource() && isValidJournalEntry(incoming()) && ownerUnchanged()
+        && existing().status == 'POSTED' && incoming().status == 'REVERSED'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if false;
+    }
+
+    // POS Sales
+    function isValidSale(d) {
+      return d.keys().hasAll(['ownerId', 'invoiceNumber', 'saleDate', 'unitCode', 'items', 'subtotal', 'discount', 'total', 'hppTotal', 'paidAmount', 'remainingReceivable', 'paymentMethod', 'status'])
+        && d.keys().hasOnly(['ownerId', 'invoiceNumber', 'saleDate', 'unitCode', 'customerName', 'items', 'subtotal', 'discount', 'total', 'hppTotal', 'paidAmount', 'changeAmount', 'remainingReceivable', 'paymentMethod', 'cashAccountCode', 'status', 'voidReason', 'journalEntryId', 'idempotencyKey', 'createdAt'])
+        && d.ownerId == request.auth.uid
+        && reqStr(d.invoiceNumber, 60)
+        && reqStr(d.saleDate, 20)
+        && isValidUnitCode(d.unitCode)
+        && optStr(d, 'customerName', 120)
+        && d.items is list && d.items.size() >= 1 && d.items.size() <= 50 && d.items[0] is map
+        && nonNegNum(d.subtotal)
+        && nonNegNum(d.discount)
+        && nonNegNum(d.total)
+        && nonNegNum(d.hppTotal)
+        && nonNegNum(d.paidAmount)
+        && (!('changeAmount' in d) || nonNegNum(d.changeAmount))
+        && nonNegNum(d.remainingReceivable)
+        && d.paymentMethod in ['TUNAI', 'TRANSFER', 'QRIS']
+        && optStr(d, 'cashAccountCode', 16)
+        && d.status in ['COMPLETED', 'RETURNED', 'VOIDED']
+        && optStr(d, 'voidReason', 240)
+        && optStr(d, 'journalEntryId', 128)
+        && optStr(d, 'idempotencyKey', 128)
+        && optStr(d, 'createdAt', 40);
+    }
+
+    match /sales/{saleId} {
+      allow get: if isValidId(saleId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isValidId(saleId) && isOwnerIncoming() && isValidSale(incoming()) && incoming().status == 'COMPLETED';
+      allow update: if isValidId(saleId) && isOwnerResource() && isValidSale(incoming()) && ownerUnchanged()
+        && existing().status == 'COMPLETED'
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'voidReason']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['paidAmount', 'remainingReceivable'])
+        );
+      allow delete: if false;
+    }
+
+    // Enter Cash Transactions
+    function isValidCashTx(d) {
+      return d.keys().hasAll(['ownerId', 'txNumber', 'txDate', 'principalAmount', 'customerFee', 'providerFee', 'netFee', 'sourceAccountCode', 'destAccountCode', 'status'])
+        && d.keys().hasOnly(['ownerId', 'txNumber', 'txDate', 'principalAmount', 'customerFee', 'providerFee', 'netFee', 'sourceAccountCode', 'destAccountCode', 'providerRef', 'status', 'notes', 'journalEntryId', 'createdAt'])
+        && d.ownerId == request.auth.uid
+        && reqStr(d.txNumber, 60)
+        && reqStr(d.txDate, 20)
+        && nonNegNum(d.principalAmount)
+        && nonNegNum(d.customerFee)
+        && nonNegNum(d.providerFee)
+        && numOk(d.netFee)
+        && reqStr(d.sourceAccountCode, 16)
+        && reqStr(d.destAccountCode, 16)
+        && optStr(d, 'providerRef', 120)
+        && d.status in ['SUCCESS', 'FAILED', 'CANCELLED']
+        && optStr(d, 'notes', 240)
+        && optStr(d, 'journalEntryId', 128)
+        && optStr(d, 'createdAt', 40);
+    }
+
+    match /cash_transactions/{txId} {
+      allow get: if isValidId(txId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isValidId(txId) && isOwnerIncoming() && isValidCashTx(incoming());
+      allow update: if isValidId(txId) && isOwnerResource() && isValidCashTx(incoming()) && ownerUnchanged()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes']);
+      allow delete: if false;
+    }
+
+    // Service Orders (Enter Legal & Enter Digital)
+    function isValidServiceOrder(d) {
+      return d.keys().hasAll(['ownerId', 'orderNumber', 'orderDate', 'unitCode', 'customerName', 'serviceName', 'quantity', 'totalFee', 'directCost', 'paidAmount', 'remainingReceivable', 'status'])
+        && d.keys().hasOnly(['ownerId', 'orderNumber', 'orderDate', 'targetDate', 'unitCode', 'customerName', 'serviceName', 'quantity', 'unitPrice', 'totalFee', 'directCost', 'paidAmount', 'remainingReceivable', 'cashAccountCode', 'status', 'documentChecklist', 'notes', 'revenueRecognized', 'journalEntryId', 'createdAt'])
+        && d.ownerId == request.auth.uid
+        && reqStr(d.orderNumber, 60)
+        && reqStr(d.orderDate, 20)
+        && optStr(d, 'targetDate', 20)
+        && d.unitCode in ['LEGAL', 'DIGITAL']
+        && reqStr(d.customerName, 120)
+        && reqStr(d.serviceName, 160)
+        && nonNegNum(d.quantity)
+        && (!('unitPrice' in d) || nonNegNum(d.unitPrice))
+        && nonNegNum(d.totalFee)
+        && nonNegNum(d.directCost)
+        && nonNegNum(d.paidAmount)
+        && nonNegNum(d.remainingReceivable)
+        && optStr(d, 'cashAccountCode', 16)
+        && d.status in ['Baru', 'Menunggu Dokumen', 'Diproses', 'Selesai', 'Diserahkan', 'Dibatalkan']
+        && optStr(d, 'documentChecklist', 300)
+        && optStr(d, 'notes', 300)
+        && (!('revenueRecognized' in d) || d.revenueRecognized is bool)
+        && optStr(d, 'journalEntryId', 128)
+        && optStr(d, 'createdAt', 40);
+    }
+
+    match /service_orders/{orderId} {
+      allow get: if isValidId(orderId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isValidId(orderId) && isOwnerIncoming() && isValidServiceOrder(incoming());
+      allow update: if isValidId(orderId) && isOwnerResource() && isValidServiceOrder(incoming()) && ownerUnchanged();
+      allow delete: if false;
+    }
+
+    // Rental Items (Enter Costume)
+    function isValidRentalItem(d) {
+      return d.keys().hasAll(['ownerId', 'code', 'name', 'size', 'purchaseCost', 'rentalPrice', 'status'])
+        && d.keys().hasOnly(['ownerId', 'code', 'name', 'size', 'categoryName', 'purchaseCost', 'rentalPrice', 'defaultDeposit', 'condition', 'status'])
+        && d.ownerId == request.auth.uid
+        && reqStr(d.code, 40)
+        && reqStr(d.name, 140)
+        && reqStr(d.size, 40)
+        && optStr(d, 'categoryName', 80)
+        && nonNegNum(d.purchaseCost)
+        && nonNegNum(d.rentalPrice)
+        && (!('defaultDeposit' in d) || nonNegNum(d.defaultDeposit))
+        && optStr(d, 'condition', 120)
+        && d.status in ['Tersedia', 'Dipesan', 'Disewa', 'Terlambat', 'Perawatan', 'Rusak', 'Tidak Aktif'];
+    }
+
+    match /rental_items/{itemId} {
+      allow get: if isValidId(itemId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isValidId(itemId) && isOwnerIncoming() && isValidRentalItem(incoming());
+      allow update: if isValidId(itemId) && isOwnerResource() && isValidRentalItem(incoming()) && ownerUnchanged();
+      allow delete: if isValidId(itemId) && isOwnerResource();
+    }
+
+    // Rental Orders (Enter Costume)
+    function isValidRentalOrder(d) {
+      return d.keys().hasAll(['ownerId', 'orderNumber', 'rentalItemId', 'customerName', 'startDate', 'endDate', 'rentalFee', 'depositAmount', 'depositStatus', 'status'])
+        && d.keys().hasOnly(['ownerId', 'orderNumber', 'rentalItemId', 'rentalItemName', 'customerName', 'customerPhone', 'startDate', 'endDate', 'rentalFee', 'depositAmount', 'depositStatus', 'lateFee', 'damageFee', 'paidAmount', 'remainingReceivable', 'cashAccountCode', 'status', 'returnCondition', 'notes', 'createdAt'])
+        && d.ownerId == request.auth.uid
+        && reqStr(d.orderNumber, 60)
+        && reqStr(d.rentalItemId, 128)
+        && optStr(d, 'rentalItemName', 140)
+        && reqStr(d.customerName, 120)
+        && optStr(d, 'customerPhone', 40)
+        && reqStr(d.startDate, 20)
+        && reqStr(d.endDate, 20)
+        && nonNegNum(d.rentalFee)
+        && nonNegNum(d.depositAmount)
+        && d.depositStatus in ['HELD', 'REFUNDED', 'APPLIED', 'NONE']
+        && (!('lateFee' in d) || nonNegNum(d.lateFee))
+        && (!('damageFee' in d) || nonNegNum(d.damageFee))
+        && (!('paidAmount' in d) || nonNegNum(d.paidAmount))
+        && (!('remainingReceivable' in d) || nonNegNum(d.remainingReceivable))
+        && optStr(d, 'cashAccountCode', 16)
+        && d.status in ['Dipesan', 'Disewa', 'Terlambat', 'Dikembalikan', 'Dibatalkan']
+        && optStr(d, 'returnCondition', 200)
+        && optStr(d, 'notes', 240)
+        && optStr(d, 'createdAt', 40);
+    }
+
+    match /rental_orders/{orderId} {
+      allow get: if isValidId(orderId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isValidId(orderId) && isOwnerIncoming() && isValidRentalOrder(incoming());
+      allow update: if isValidId(orderId) && isOwnerResource() && isValidRentalOrder(incoming()) && ownerUnchanged();
+      allow delete: if false;
+    }
+
+    // Fixed Assets
+    function isValidFixedAsset(d) {
+      return d.keys().hasAll(['ownerId', 'code', 'name', 'unitCode', 'acquisitionCost', 'usefulLifeMonths', 'status'])
+        && d.keys().hasOnly(['ownerId', 'code', 'name', 'unitCode', 'accountCode', 'acquisitionDate', 'acquisitionCost', 'usefulLifeMonths', 'accumulatedDepreciation', 'maintenanceNote', 'status'])
+        && d.ownerId == request.auth.uid
+        && reqStr(d.code, 40)
+        && reqStr(d.name, 140)
+        && isValidUnitCode(d.unitCode)
+        && optStr(d, 'accountCode', 16)
+        && optStr(d, 'acquisitionDate', 20)
+        && nonNegNum(d.acquisitionCost)
+        && nonNegNum(d.usefulLifeMonths)
+        && (!('accumulatedDepreciation' in d) || nonNegNum(d.accumulatedDepreciation))
+        && optStr(d, 'maintenanceNote', 300)
+        && d.status in ['ACTIVE', 'MAINTENANCE', 'DISPOSED'];
+    }
+
+    match /fixed_assets/{assetId} {
+      allow get: if isValidId(assetId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isValidId(assetId) && isOwnerIncoming() && isValidFixedAsset(incoming());
+      allow update: if isValidId(assetId) && isOwnerResource() && isValidFixedAsset(incoming()) && ownerUnchanged();
+      allow delete: if false;
+    }
+
+    // Audit Logs (append-only)
+    function isValidAuditLog(d) {
+      return d.keys().hasAll(['ownerId', 'action', 'entity', 'summary', 'timestamp'])
+        && d.keys().hasOnly(['ownerId', 'action', 'entity', 'entityId', 'summary', 'timestamp'])
+        && d.ownerId == request.auth.uid
+        && reqStr(d.action, 80)
+        && reqStr(d.entity, 60)
+        && optStr(d, 'entityId', 128)
+        && reqStr(d.summary, 300)
+        && reqStr(d.timestamp, 40);
+    }
+
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isValidId(logId) && isOwnerIncoming() && isValidAuditLog(incoming());
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Backup Logs (append-only)
+    function isValidBackupLog(d) {
+      return d.keys().hasAll(['ownerId', 'backupDate', 'sizeBytes', 'recordCount', 'status'])
+        && d.keys().hasOnly(['ownerId', 'backupDate', 'sizeBytes', 'recordCount', 'status', 'notes'])
+        && d.ownerId == request.auth.uid
+        && reqStr(d.backupDate, 40)
+        && nonNegNum(d.sizeBytes)
+        && nonNegNum(d.recordCount)
+        && d.status in ['SUCCESS', 'FAILED', 'RESTORED']
+        && optStr(d, 'notes', 240);
+    }
+
+    match /backup_logs/{logId} {
+      allow get: if isValidId(logId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isValidId(logId) && isOwnerIncoming() && isValidBackupLog(incoming());
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

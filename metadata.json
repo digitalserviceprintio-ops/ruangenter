@@ -1,0 +1,6 @@
+{
+  "name": "Ruang Enter Business Control Center",
+  "description": "Aplikasi manajemen usaha terpadu berbasis akuntansi akrual untuk mengendalikan lima unit bisnis: Enter Store, Tarik Tunai, Jasa, Sewa Baju, dan Konter.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
