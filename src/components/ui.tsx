@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatDigitsInput, parseDigitsInput } from '../lib/format.ts';
+import { LiquidGlassCard } from './LiquidGlassCard.tsx';
 
 export function PageHeader({
   title,
@@ -11,9 +12,12 @@ export function PageHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-slate-200">
+    <div
+      className="admin-card px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+      data-glass-card=""
+    >
       <div>
-        <h1 className="text-xl sm:text-2xl font-semibold text-[#142B46] tracking-tight">{title}</h1>
+        <h1 className="text-xl sm:text-2xl font-semibold text-[#0F2A1F] tracking-tight">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-slate-600">{subtitle}</p>}
       </div>
       {action && <div className="flex items-center gap-2 shrink-0 flex-wrap">{action}</div>}
@@ -24,12 +28,17 @@ export function PageHeader({
 export function Card({
   children,
   className = '',
+  interactive = false,
 }: {
   children: React.ReactNode;
   className?: string;
+  interactive?: boolean;
 }) {
   return (
-    <div className={`bg-white border border-slate-200/90 rounded-xl ${className}`}>
+    <div
+      data-glass-card=""
+      className={`admin-card ${interactive ? 'transition-transform duration-150 hover:-translate-y-0.5' : ''} ${className}`}
+    >
       {children}
     </div>
   );
@@ -48,14 +57,14 @@ export function StatCard({
 }) {
   const valColor =
     tone === 'emerald'
-      ? 'text-[#16A36A]'
+      ? 'text-[#0D9A3D]'
       : tone === 'amber'
       ? 'text-amber-700'
       : tone === 'red'
-      ? 'text-red-700'
-      : 'text-[#142B46]';
+      ? 'text-red-600'
+      : 'text-[#0F2A1F]';
   return (
-    <Card className="p-4 sm:p-5">
+    <Card interactive className="p-4 sm:p-5">
       <div className="text-xs font-medium text-slate-500">{label}</div>
       <div className={`mt-1.5 text-lg sm:text-xl font-semibold font-mono tabular-nums tracking-tight ${valColor}`}>
         {value}
@@ -153,7 +162,7 @@ export const btnEmerald =
   'inline-flex items-center justify-center gap-2 rounded-lg bg-[#16A36A] px-4 py-2 text-sm font-medium text-white hover:bg-[#138c5a] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer';
 
 export const btnSecondary =
-  'inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer';
+  'inline-flex items-center justify-center gap-2 rounded-lg border border-white/75 bg-white/65 px-4 py-2 text-sm font-medium text-[#0c233a] hover:bg-white/88 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer';
 
 export const btnDanger =
   'inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer';

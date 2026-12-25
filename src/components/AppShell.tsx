@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
 import {
   Activity,
   Archive,
@@ -13,6 +14,7 @@ import {
   FileSpreadsheet,
   FileText,
   HardDriveDownload,
+  Home,
   Info,
   Landmark,
   Layers,
@@ -38,7 +40,10 @@ import {
 import { useApp } from '../context/AppContext.tsx';
 import { useOnlineStatus } from '../hooks/useOnlineStatus.ts';
 import type { NavRoute } from '../types.ts';
+import lakeBackdrop from '../assets/images/alpine_lake_glass_backdrop_1798209412275.jpg';
 import { DigitalClock } from './DigitalClock.tsx';
+import { LiquidGlassFilters } from './LiquidGlassFilters.tsx';
+import { MeltPageTransition } from './MeltPageTransition.tsx';
 import { PWAInstallButton } from './PWAInstallButton.tsx';
 import { ReceiptModal } from './ReceiptModal.tsx';
 
@@ -154,6 +159,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const isOnline = useOnlineStatus();
+  const lakeRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    const img = lakeRef.current;
+    if (!img) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const tl = gsap.to(img, {
+      scale: 1.09,
+      xPercent: 1.4,
+      yPercent: -0.9,
+      duration: 24,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut',
+    });
+    return () => {
+      tl.kill();
+    };
+  }, []);
 
   const unitActiveMap = new Map((data?.businessUnits || []).map((u) => [u.code, u.active]));
 
@@ -186,6 +214,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     (data?.serviceOrders || []).filter((o) => o.status !== 'Dibatalkan' && o.remainingReceivable > 0).length;
   const alertTotal = lowStockCount + openReceivablesCount;
 
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 11) return 'Selamat pagi';
+    if (hour < 15) return 'Selamat siang';
+    if (hour < 18) return 'Selamat sore';
+    return 'Selamat malam';
+  };
+  const ownerDisplay = user?.displayName?.trim() || 'Pemilik Usaha';
+  const ownerInitial = ownerDisplay.charAt(0).toUpperCase() || 'R';
+
+  const MOBILE_TABS: { id: NavRoute; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: 'dashboard', label: 'Beranda', icon: Home },
+    { id: 'pos', label: 'POS', icon: ShoppingCart },
+    { id: 'journal', label: 'Jurnal', icon: BookOpen },
+    { id: 'profit_center', label: 'Analisis', icon: BarChart3 },
+  ];
+
   const handleNav = (id: NavRoute) => {
     setRoute(id);
     setMobileOpen(false);
@@ -193,63 +238,79 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   const SidebarContent = (
-    <div className="flex flex-col h-full bg-[#142B46] text-white select-none">
-      <div className="px-4 h-16 flex items-center justify-between border-b border-white/10 shrink-0">
+    <div className="flex flex-col h-full admin-sidebar select-none">
+      {/* Brand Lockup matching clean white & emerald admin reference */}
+      <div className="px-4 h-16 flex items-center justify-between border-b border-slate-100 shrink-0">
         <button
           onClick={() => handleNav('dashboard')}
-          className="flex items-center text-left cursor-pointer focus:outline-none"
+          className="flex items-center gap-2.5 text-left cursor-pointer focus:outline-none min-w-0"
           aria-label="Ruang Enter — Kembali ke Dashboard"
         >
-          <img
-            src="/assets/aistudio/Futuristic_RUANG_ENTER_Logo_febb8853.png"
-            alt="Ruang Enter"
-            className="h-11 w-auto max-w-[178px] object-contain mix-blend-screen"
-          />
+          <span className="w-9 h-9 rounded-full bg-[#E3F5EA] border border-[#BFE7CE] flex items-center justify-center p-1.5 shrink-0">
+            <img
+              src="/assets/aistudio/Futuristic_RUANG_ENTER_Logo_febb8853.png"
+              alt="Ruang Enter"
+              className="w-full h-full object-contain"
+              style={{
+                filter:
+                  'brightness(0) saturate(100%) invert(39%) sepia(93%) saturate(900%) hue-rotate(102deg) brightness(92%) contrast(94%)',
+              }}
+            />
+          </span>
+          <span className="font-bold text-sm tracking-tight text-[#0F2A1F] whitespace-nowrap truncate">
+            Ruang Enter
+          </span>
         </button>
         <button
           onClick={() => setMobileOpen(false)}
-          className="lg:hidden p-1 text-slate-300 hover:text-white"
+          className="lg:hidden p-2 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer"
           aria-label="Tutup menu"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
         {navGroups.map((group) => (
           <div key={group.label}>
-            <div className="px-2.5 mb-1.5 text-[11px] font-medium text-slate-400">
+            <div className="px-3 mb-1.5 text-[11px] font-semibold tracking-wide text-slate-400">
               {group.label}
             </div>
-            <div className="space-y-0.5">
+            <div className="space-y-1">
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const active = route === item.id;
                 const unitCode = UNIT_ROUTE_MAP[item.id];
-                const isUnitInactive = unitCode ? unitActiveMap.get(unitCode as 'STORE' | 'CASH' | 'LEGAL' | 'COSTUME' | 'DIGITAL') === false : false;
+                const isUnitInactive = unitCode
+                  ? unitActiveMap.get(unitCode as 'STORE' | 'CASH' | 'LEGAL' | 'COSTUME' | 'DIGITAL') === false
+                  : false;
                 return (
                   <button
                     key={item.id}
                     onClick={() => handleNav(item.id)}
-                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-[13px] transition-colors cursor-pointer ${
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-full text-[13px] transition-all cursor-pointer focus:outline-none ${
                       active
-                        ? 'bg-[#16A36A] text-white font-medium'
+                        ? 'admin-nav-active font-semibold'
                         : isUnitInactive
-                        ? 'text-slate-400 hover:bg-white/10 hover:text-slate-200'
-                        : 'text-slate-200 hover:bg-white/10 hover:text-white'
+                        ? 'text-slate-400 hover:bg-slate-50'
+                        : 'text-slate-600 hover:bg-[#EFF5F1] hover:text-[#0F2A1F] font-medium'
                     }`}
                   >
                     <span className="flex items-center gap-2.5 truncate">
-                      <Icon className="w-4 h-4 shrink-0 opacity-90" />
+                      <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
                       <span className="truncate">{item.label}</span>
                     </span>
                     {item.id === 'notifications' && alertTotal > 0 && (
-                      <span className="text-[11px] font-mono tabular-nums opacity-90">
+                      <span
+                        className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-mono font-semibold tabular-nums flex items-center justify-center shrink-0 ${
+                          active ? 'bg-white/25 text-white' : 'bg-[#DFF3E6] text-[#0D9A3D]'
+                        }`}
+                      >
                         {alertTotal}
                       </span>
                     )}
                     {isUnitInactive && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-300 shrink-0">
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 shrink-0">
                         Off
                       </span>
                     )}
@@ -261,16 +322,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
 
-      <div className="px-4 py-3.5 border-t border-white/10 shrink-0 space-y-2.5">
-        <div className="px-1">
-          <div className="text-xs font-medium text-white truncate">
-            {user?.displayName || 'Pemilik Usaha'}
+      <div className="px-3.5 py-3.5 border-t border-slate-100 shrink-0 space-y-2.5">
+        <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-full bg-[#F2F6F3]">
+          <span className="w-8 h-8 rounded-full bg-[#DFF3E6] text-[#0D9A3D] text-xs font-bold flex items-center justify-center shrink-0">
+            {ownerInitial}
+          </span>
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-[#0F2A1F] truncate">{ownerDisplay}</div>
+            <div className="text-[10px] text-slate-500 truncate">{user?.email || ''}</div>
           </div>
-          <div className="text-[11px] text-slate-400 truncate">{user?.email || ''}</div>
         </div>
         <button
           onClick={logout}
-          className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-slate-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold rounded-full text-[#0D9A3D] hover:bg-[#EFF5F1] transition-colors cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" />
           Keluar
@@ -280,36 +344,81 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-[#F3F6FA] flex">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-[248px] shrink-0 sticky top-0 h-screen no-print">
+    <div className="min-h-screen relative flex bg-[#F5F4F2] lg:bg-[#F2F6F3]">
+      {/* Global SVG Optical Filter Bank kept for smooth transitions */}
+      <LiquidGlassFilters />
+
+      {/* Hidden lake ref kept harmless so no animation crashes */}
+      <img
+        ref={lakeRef}
+        src={lakeBackdrop}
+        alt=""
+        className="hidden"
+        aria-hidden="true"
+      />
+
+      {/* Desktop Clean White & Emerald Sidebar (matching attached admin reference) */}
+      <aside className="hidden lg:block w-[240px] shrink-0 sticky top-0 h-screen z-20 no-print">
         {SidebarContent}
       </aside>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Drawer (full menu access to all 25+ modules) */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex no-print">
-          <div className="w-[260px] h-full shadow-xl">{SidebarContent}</div>
-          <div className="flex-1 bg-slate-900/50" onClick={() => setMobileOpen(false)} />
+          <div className="w-[268px] h-full shadow-2xl">{SidebarContent}</div>
+          <div className="flex-1 bg-black/40 backdrop-blur-xs" onClick={() => setMobileOpen(false)} />
         </div>
       )}
 
       {/* Main Column */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 no-print">
-          <div className="flex items-center gap-3 min-w-0">
+      <div className="flex-1 min-w-0 flex flex-col relative z-10">
+        {/* Mobile Header (matches attached mobile dashboard reference) */}
+        <header className="lg:hidden sticky top-0 z-30 bg-[#F5F4F2]/92 backdrop-blur-md px-4 py-3 flex items-center justify-between gap-3 no-print">
+          <button
+            type="button"
+            onClick={() => handleNav('dashboard')}
+            className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
+          >
+            <span className="w-10 h-10 rounded-xl bg-[#141414] text-white text-sm font-bold flex items-center justify-center shrink-0">
+              {ownerInitial}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[11px] text-neutral-500 leading-tight">{getGreeting()}</span>
+              <span className="block text-[15px] font-bold text-[#141414] leading-tight truncate">
+                {route === 'dashboard' ? ownerDisplay : currentGroupAndItem.item}
+              </span>
+            </span>
+          </button>
+
+          <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-[#142B46] rounded-lg"
-              aria-label="Buka menu navigasi"
+              type="button"
+              onClick={() => handleNav('notifications')}
+              aria-label="Notifikasi"
+              className="relative w-10 h-10 rounded-full bg-white shadow-[0_4px_12px_-4px_rgba(0,0,0,0.12)] flex items-center justify-center text-[#141414] cursor-pointer"
             >
-              <Menu className="w-5 h-5" />
+              <Bell className="w-4 h-4" />
+              {alertTotal > 0 && (
+                <span className="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-[#C81E2B] ring-2 ring-white" />
+              )}
             </button>
-            <div className="flex items-center gap-2 text-sm min-w-0">
-              <span className="hidden sm:inline text-slate-500 whitespace-nowrap">{currentGroupAndItem.group}</span>
-              <span className="hidden sm:inline text-slate-300">/</span>
-              <span className="font-semibold text-[#142B46] truncate">{currentGroupAndItem.item}</span>
-            </div>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Buka menu navigasi"
+              className="w-10 h-10 rounded-full bg-white shadow-[0_4px_12px_-4px_rgba(0,0,0,0.12)] flex items-center justify-center text-[#141414] cursor-pointer"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+          </div>
+        </header>
+
+        {/* Desktop Header (clean white top bar matching attached emerald admin reference) */}
+        <header className="hidden lg:flex sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-sm border-b border-slate-100 px-6 items-center justify-between gap-4 no-print">
+          <div className="flex items-center gap-2 text-sm min-w-0">
+            <span className="text-slate-500 whitespace-nowrap">{currentGroupAndItem.group}</span>
+            <span className="text-slate-300">/</span>
+            <span className="font-semibold text-[#0F2A1F] truncate">{currentGroupAndItem.item}</span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -319,18 +428,45 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={refreshData}
               disabled={loadingData}
               title="Muat ulang data"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-slate-200 bg-white hover:bg-[#EFF5F1] rounded-full text-slate-700 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Segarkan</span>
+              <RefreshCw className={`w-3.5 h-3.5 text-[#0D9A3D] ${loadingData ? 'animate-spin' : ''}`} />
+              <span>Segarkan</span>
             </button>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1400px] w-full mx-auto">
-          {children}
+        <main className="flex-1 px-4 pt-2 pb-28 sm:px-6 lg:p-6 max-w-[1460px] w-full mx-auto">
+          <MeltPageTransition routeKey={route}>{children}</MeltPageTransition>
         </main>
       </div>
+
+      {/* Mobile Floating Pill Bottom Navigation Bar (4 primary tabs matching reference) */}
+      <nav
+        aria-label="Navigasi utama mobile"
+        className="lg:hidden fixed bottom-3 left-4 right-4 z-40 h-16 rounded-full mobile-floating-nav px-2.5 flex items-center justify-around no-print"
+      >
+        {MOBILE_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = route === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => handleNav(tab.id)}
+              aria-label={tab.label}
+              title={tab.label}
+              className={`min-w-[48px] min-h-[48px] rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                active
+                  ? 'w-12 h-12 bg-[#141414] text-white shadow-[0_6px_16px_-4px_rgba(0,0,0,0.35)]'
+                  : 'text-neutral-400 hover:text-neutral-700'
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+            </button>
+          );
+        })}
+      </nav>
 
       {/* Offline Banner */}
       {!isOnline && (
