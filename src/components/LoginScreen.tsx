@@ -1,15 +1,10 @@
 import React, { useState } from 'react';
 import {
-  ArrowRight,
-  BookOpen,
-  Calculator,
   CheckCircle2,
   Eye,
   EyeOff,
-  Layers,
   Lock,
   MailCheck,
-  ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext.tsx';
 
@@ -182,7 +177,7 @@ export function LoginScreen() {
     mode === 'login' ? 'Selamat Datang,' : mode === 'register' ? 'Halo,' : 'Pemulihan Akun,';
   const heading = mode === 'login' ? 'Masuk!' : mode === 'register' ? 'Daftar!' : 'Reset!';
 
-  const authFormBody = (isMobile: boolean) => (
+  const authFormBody = (
     <>
       {error && (
         <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
@@ -302,20 +297,12 @@ export function LoginScreen() {
           </button>
         )}
 
-        {/* Pill primary submit button matching cobalt wave reference */}
+        {/* Pill primary submit button matching cobalt wave reference on both mobile & desktop */}
         <div className="pt-2 flex justify-center">
           <button
             type="submit"
             disabled={authBusy}
-            className={`${
-              isMobile ? 'w-[72%] rounded-full' : 'w-full rounded-xl'
-            } flex items-center justify-center gap-2 py-3 px-6 text-sm font-semibold text-white transition-all disabled:opacity-50 cursor-pointer active:scale-[0.98] ${
-              isMobile
-                ? 'bg-gradient-to-r from-[#4F54FF] to-[#3B42F6] shadow-[0_12px_24px_-8px_rgba(59,66,246,0.58)]'
-                : mode === 'register'
-                ? 'bg-[#0D9A3D] hover:bg-[#0b8333]'
-                : 'bg-[#0D9A3D] hover:bg-[#0b8333]'
-            }`}
+            className="w-[74%] rounded-full flex items-center justify-center gap-2 py-3 px-6 text-sm font-semibold text-white bg-gradient-to-r from-[#4F54FF] to-[#3B42F6] shadow-[0_12px_24px_-8px_rgba(59,66,246,0.58)] hover:brightness-105 transition-all disabled:opacity-50 cursor-pointer active:scale-[0.98]"
           >
             {authBusy
               ? 'Memproses...'
@@ -324,7 +311,6 @@ export function LoginScreen() {
               : mode === 'register'
               ? 'Daftar'
               : 'Kirim Tautan Reset'}
-            {!isMobile && <ArrowRight className="w-4 h-4" />}
           </button>
         </div>
       </form>
@@ -349,9 +335,7 @@ export function LoginScreen() {
             type="button"
             onClick={signIn}
             disabled={authBusy}
-            className={`w-full flex items-center justify-center gap-2.5 border border-slate-300 bg-white text-slate-700 py-2.5 px-4 text-sm font-medium hover:bg-slate-50 transition-colors disabled:opacity-50 cursor-pointer ${
-              isMobile ? 'rounded-full' : 'rounded-xl'
-            }`}
+            className="w-full rounded-full flex items-center justify-center gap-2.5 border border-slate-300 bg-white text-slate-700 py-2.5 px-4 text-sm font-medium hover:bg-slate-50 transition-colors disabled:opacity-50 cursor-pointer"
           >
             <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
               <path fill="#EA4335" d="M12 5c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.71 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84C6.71 7.31 9.14 5 12 5z" />
@@ -367,9 +351,7 @@ export function LoginScreen() {
             <button
               type="button"
               onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
-              className={`font-semibold underline underline-offset-2 cursor-pointer ${
-                isMobile ? 'text-[#3B42F6]' : 'text-[#0D9A3D]'
-              }`}
+              className="font-semibold text-[#3B42F6] underline underline-offset-2 cursor-pointer"
             >
               {mode === 'login' ? 'Daftar' : 'Masuk'}
             </button>
@@ -380,129 +362,28 @@ export function LoginScreen() {
   );
 
   return (
-    <>
-      {/* ===== MOBILE LOGIN UI (Cobalt wave + floating label inputs matching attached reference) ===== */}
-      <div className="lg:hidden min-h-screen bg-white flex flex-col justify-between">
+    <div className="min-h-screen relative isolate flex flex-col lg:items-center lg:justify-center bg-white lg:bg-transparent lg:px-6 lg:py-10">
+      {/* Desktop teal-to-cobalt gradient backdrop echoing the mobile login reference presentation */}
+      <div
+        aria-hidden="true"
+        className="hidden lg:block fixed inset-0 -z-10"
+        style={{
+          background:
+            'linear-gradient(125deg, #1b9db4 0%, #2b6cc4 48%, #343d9d 100%)',
+        }}
+      />
+
+      {/* Unified Auth Card (edge-to-edge on mobile, sculpted rounded-3xl card on desktop) */}
+      <div className="relative z-10 w-full flex-1 lg:flex-none lg:max-w-[430px] bg-white lg:rounded-[30px] lg:shadow-[0_28px_70px_-20px_rgba(14,22,74,0.5)] overflow-hidden flex flex-col justify-between">
         <div>
           <LoginWaveHeader kicker={kicker} title={heading} />
-          <div className="px-7 pt-4 pb-6 max-w-md mx-auto w-full">{authFormBody(true)}</div>
+          <div className="px-7 sm:px-8 pt-4 pb-6 w-full">{authFormBody}</div>
         </div>
         <footer className="px-6 py-5 text-center text-[11px] text-slate-400">
           © Ruang Enter 2026 - All In One
         </footer>
       </div>
-
-      {/* ===== DESKTOP LOGIN UI (Clean emerald-and-white admin theme matching Dashboard reference) ===== */}
-      <div className="hidden lg:flex min-h-screen bg-[#EFF5F1]">
-        <div className="w-[46%] bg-[#0F2A1F] text-white px-14 py-14 flex flex-col justify-between relative overflow-hidden">
-          <div
-            aria-hidden="true"
-            className="absolute -bottom-28 -right-28 w-80 h-80 rounded-full opacity-20"
-            style={{ background: 'radial-gradient(circle, #10B95A 0%, transparent 70%)' }}
-          />
-          <div className="relative z-10">
-            <img
-              src="/assets/aistudio/Futuristic_RUANG_ENTER_Logo_febb8853.png"
-              alt="Ruang Enter"
-              className="h-20 w-auto object-contain mix-blend-screen -ml-2"
-            />
-            <h1 className="mt-10 text-4xl font-semibold tracking-tight leading-tight text-balance">
-              Business Control Center untuk lima unit usaha terpadu.
-            </h1>
-            <p className="mt-4 text-base text-emerald-100/80 leading-relaxed max-w-md">
-              Seluruh transaksi operasional, inventaris, deposit rental, dan arus kas terhubung langsung ke pembukuan akuntansi berbasis akrual dalam satu database privat.
-            </p>
-          </div>
-
-          <div className="relative z-10 grid grid-cols-2 gap-6 border-t border-white/15 pt-8">
-            <div className="flex gap-3">
-              <Layers className="w-4 h-4 text-[#22C55E] shrink-0 mt-0.5" />
-              <div>
-                <div className="text-sm font-medium">Lima Unit Bisnis</div>
-                <div className="text-xs text-emerald-100/70 mt-0.5">
-                  Enter Store · Tarik Tunai · Jasa · Sewa Baju · Konter
-                </div>
-              </div>
-            </div>
-            <div className="flex gap-3">
-              <BookOpen className="w-4 h-4 text-[#22C55E] shrink-0 mt-0.5" />
-              <div>
-                <div className="text-sm font-medium">Akuntansi Akrual</div>
-                <div className="text-xs text-emerald-100/70 mt-0.5">
-                  Jurnal seimbang, buku besar, laba rugi &amp; neraca
-                </div>
-              </div>
-            </div>
-            <div className="flex gap-3">
-              <Calculator className="w-4 h-4 text-[#22C55E] shrink-0 mt-0.5" />
-              <div>
-                <div className="text-sm font-medium">Integrated POS</div>
-                <div className="text-xs text-emerald-100/70 mt-0.5">
-                  HPP Moving Weighted Average &amp; nota thermal
-                </div>
-              </div>
-            </div>
-            <div className="flex gap-3">
-              <ShieldCheck className="w-4 h-4 text-[#22C55E] shrink-0 mt-0.5" />
-              <div>
-                <div className="text-sm font-medium">Akses Privat</div>
-                <div className="text-xs text-emerald-100/70 mt-0.5">
-                  Data terisolasi, verifikasi email &amp; audit log
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex-1 flex items-center justify-center px-12 py-12">
-          <div className="w-full max-w-md bg-white rounded-3xl p-9 shadow-[0_18px_48px_-20px_rgba(15,42,31,0.16)] border border-emerald-950/5">
-            {mode !== 'reset' && (
-              <div className="grid grid-cols-2 p-1 bg-[#EFF5F1] rounded-full mb-6">
-                <button
-                  type="button"
-                  onClick={() => switchMode('login')}
-                  className={`py-2 text-xs font-semibold rounded-full transition-colors cursor-pointer ${
-                    mode === 'login' ? 'bg-white text-[#0F2A1F] shadow-xs' : 'text-slate-600 hover:text-[#0F2A1F]'
-                  }`}
-                >
-                  Masuk
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchMode('register')}
-                  className={`py-2 text-xs font-semibold rounded-full transition-colors cursor-pointer ${
-                    mode === 'register' ? 'bg-white text-[#0F2A1F] shadow-xs' : 'text-slate-600 hover:text-[#0F2A1F]'
-                  }`}
-                >
-                  Daftar Akun
-                </button>
-              </div>
-            )}
-
-            <h2 className="text-2xl font-semibold text-[#0F2A1F] tracking-tight">
-              {mode === 'login'
-                ? 'Masuk ke Panel Kontrol'
-                : mode === 'register'
-                ? 'Daftar Akun Baru'
-                : 'Reset Password'}
-            </h2>
-            <p className="mt-1.5 mb-5 text-sm text-slate-600 leading-relaxed">
-              {mode === 'login'
-                ? 'Gunakan email & password atau akun Google untuk membuka dashboard Ruang Enter.'
-                : mode === 'register'
-                ? 'Buat akun baru untuk mengelola usaha Anda dengan data privat yang terpisah.'
-                : 'Masukkan email terdaftar Anda untuk menerima tautan pengaturan ulang password.'}
-            </p>
-
-            {authFormBody(false)}
-
-            <div className="mt-7 pt-5 border-t border-slate-100 text-center text-xs text-slate-500">
-              © Ruang Enter 2026 - All In One
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
+    </div>
   );
 }
 
@@ -510,16 +391,24 @@ export function EmailVerificationScreen() {
   const { user, authBusy, checkEmailVerified, resendVerificationEmail, logout } = useApp();
 
   return (
-    <div className="min-h-screen bg-[#EFF5F1] flex items-center justify-center px-6 py-12">
-      <div className="w-full max-w-md bg-white border border-emerald-950/5 shadow-[0_14px_38px_-16px_rgba(15,42,31,0.14)] rounded-3xl p-8 text-center space-y-5">
-        <div className="w-12 h-12 rounded-full bg-[#E3F5EA] border border-[#BFE7CE] flex items-center justify-center mx-auto">
-          <MailCheck className="w-6 h-6 text-[#0D9A3D]" />
+    <div className="min-h-screen relative isolate flex items-center justify-center px-6 py-12">
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 -z-10"
+        style={{
+          background:
+            'linear-gradient(125deg, #1b9db4 0%, #2b6cc4 48%, #343d9d 100%)',
+        }}
+      />
+      <div className="relative z-10 w-full max-w-md bg-white shadow-[0_28px_70px_-20px_rgba(14,22,74,0.45)] rounded-[30px] p-8 text-center space-y-5">
+        <div className="w-12 h-12 rounded-full bg-indigo-50 border border-indigo-200 flex items-center justify-center mx-auto">
+          <MailCheck className="w-6 h-6 text-[#3B42F6]" />
         </div>
         <div>
-          <h1 className="text-xl font-semibold text-[#0F2A1F]">Verifikasi Email Anda</h1>
+          <h1 className="text-xl font-semibold text-slate-900">Verifikasi Email Anda</h1>
           <p className="mt-2 text-sm text-slate-600 leading-relaxed">
             Kami telah mengirimkan tautan verifikasi ke{' '}
-            <strong className="text-[#0F2A1F]">{user?.email}</strong>. Klik tautan tersebut (periksa juga folder spam) untuk membuka akses penuh ke database privat Anda.
+            <strong className="text-slate-900">{user?.email}</strong>. Klik tautan tersebut (periksa juga folder spam) untuk membuka akses penuh ke database privat Anda.
           </p>
         </div>
 
@@ -528,7 +417,7 @@ export function EmailVerificationScreen() {
             type="button"
             onClick={checkEmailVerified}
             disabled={authBusy}
-            className="w-full py-2.5 px-4 rounded-full bg-[#0D9A3D] text-white text-sm font-semibold hover:bg-[#0b8333] disabled:opacity-50 cursor-pointer"
+            className="w-full py-2.5 px-4 rounded-full bg-gradient-to-r from-[#4F54FF] to-[#3B42F6] text-white text-sm font-semibold shadow-[0_10px_22px_-8px_rgba(59,66,246,0.52)] hover:brightness-105 disabled:opacity-50 cursor-pointer"
           >
             {authBusy ? 'Memeriksa...' : 'Saya Sudah Verifikasi — Lanjutkan'}
           </button>
@@ -543,13 +432,13 @@ export function EmailVerificationScreen() {
           <button
             type="button"
             onClick={logout}
-            className="w-full py-2 text-xs font-medium text-slate-500 hover:text-[#0F2A1F] cursor-pointer"
+            className="w-full py-2 text-xs font-medium text-slate-500 hover:text-[#3B42F6] cursor-pointer"
           >
             Keluar / Ganti Akun
           </button>
         </div>
 
-        <div className="pt-4 border-t border-slate-100 text-xs text-slate-500">
+        <div className="pt-4 border-t border-slate-100 text-xs text-slate-400">
           © Ruang Enter 2026 - All In One
         </div>
       </div>
