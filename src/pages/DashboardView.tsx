@@ -5,11 +5,11 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { MeasuredChartContainer } from '../components/MeasuredChartContainer.tsx';
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -33,7 +33,10 @@ import {
 } from '../lib/accounting.ts';
 import { formatDateID, formatIDR, formatPct, formatShortIDR, getJakartaToday } from '../lib/format.ts';
 import { MobileDashboardView } from '../components/MobileDashboardView.tsx';
+import { PosAccrualTrendChart } from '../components/PosAccrualTrendChart.tsx';
 import { btnEmerald, btnPrimary, btnSecondary, EmptyState, StatusText } from '../components/ui.tsx';
+import { useIsDesktop } from '../hooks/useIsDesktop.ts';
+import { useRealtimeSales } from '../hooks/useRealtimeSales.ts';
 
 type RangeKey = 'today' | '7d' | 'month' | 'prev_month' | 'year' | 'custom';
 type UnitFilter = 'ALL' | 'STORE' | 'CASH' | 'LEGAL' | 'COSTUME' | 'DIGITAL';
@@ -75,7 +78,8 @@ const UNIT_META: { code: UnitFilter; icon: React.ComponentType<{ className?: str
 ];
 
 export function DashboardView() {
-  const { data, setRoute, unitLabels, getUnitLabel } = useApp();
+  const { user, authReady, data, setRoute, unitLabels, getUnitLabel } = useApp();
+  const isDesktop = useIsDesktop();
   const today = getJakartaToday();
   const [range, setRange] = useState<RangeKey>('month');
   const [unitFilter, setUnitFilter] = useState<UnitFilter>('ALL');
@@ -83,6 +87,18 @@ export function DashboardView() {
   const [customStart, setCustomStart] = useState(`${today.slice(0, 7)}-01`);
   const [customEnd, setCustomEnd] = useState(today);
   const gridRef = useRef<HTMLDivElement | null>(null);
+
+  const {
+    sales: liveSales,
+    isLive: salesLive,
+    lastSyncedAt: salesSyncedAt,
+    syncError: salesSyncError,
+  } = useRealtimeSales({
+    ownerId: user?.uid,
+    enabled: Boolean(authReady && user?.emailVerified),
+    fallbackSales: data?.sales || [],
+    maxRows: 150,
+  });
 
   const handleRangeChange = (next: RangeKey) => {
     setRange(next);
@@ -147,7 +163,7 @@ export function DashboardView() {
     const targetPct = target > 0 ? Math.min(200, (pnl.netProfit / target) * 100) : 0;
 
     const lowStock = data.products.filter((p) => p.status === 'ACTIVE' && p.stock <= p.minStock);
-    const unpaidSales = data.sales.filter((s) => s.status === 'COMPLETED' && s.remainingReceivable > 0);
+    const unpaidSales = liveSales.filter((s) => s.status === 'COMPLETED' && s.remainingReceivable > 0);
     const unpaidServices = data.serviceOrders.filter((o) => o.status !== 'Dibatalkan' && o.remainingReceivable > 0);
     const lateRentals = data.rentalOrders.filter(
       (r) => r.status !== 'Dikembalikan' && r.status !== 'Dibatalkan' && r.endDate < today
@@ -192,7 +208,7 @@ export function DashboardView() {
       recentJournals,
       txCountByUnit,
     };
-  }, [data, start, end, today, unitLabels, unitFilter, searchQuery, getUnitLabel]);
+  }, [data, liveSales, start, end, today, unitLabels, unitFilter, searchQuery, getUnitLabel]);
 
   if (!data || !metrics) return null;
 
@@ -219,36 +235,35 @@ export function DashboardView() {
       ? 'Kustom'
       : 'Bulan ini';
 
-  return (
-    <>
-      {/* ===== MOBILE DASHBOARD (preserved from previous mobile UI reference) ===== */}
-      <div className="md:hidden">
-        <MobileDashboardView
-          range={range === '7d' || range === 'year' ? range : 'month'}
-          onRangeChange={(next) => handleRangeChange(next)}
-          totalRevenue={metrics.pnl.totalRevenue}
-          grossProfit={metrics.pnl.grossProfit}
-          netProfit={metrics.pnl.netProfit}
-          netMarginPct={metrics.pnl.netMarginPct}
-          cashBalance={metrics.cashBalance}
-          inventoryValue={metrics.inventoryValue}
-          receivables={metrics.receivables}
-          target={metrics.target}
-          targetPct={metrics.targetPct}
-          dailySeries={metrics.dailySeries}
-          pc={metrics.pc}
-          lowStockCount={metrics.lowStock.length}
-          unpaidCount={metrics.unpaidCount}
-          lateRentalsCount={metrics.lateRentals.length}
-          activeLegalCount={metrics.activeLegal.length}
-          recentJournals={metrics.recentJournals}
-          getUnitLabel={getUnitLabel}
-          onNavigate={setRoute}
-        />
-      </div>
+  if (!isDesktop) {
+    return (
+      <MobileDashboardView
+        range={range === '7d' || range === 'year' ? range : 'month'}
+        onRangeChange={(next) => handleRangeChange(next)}
+        totalRevenue={metrics.pnl.totalRevenue}
+        grossProfit={metrics.pnl.grossProfit}
+        netProfit={metrics.pnl.netProfit}
+        netMarginPct={metrics.pnl.netMarginPct}
+        cashBalance={metrics.cashBalance}
+        inventoryValue={metrics.inventoryValue}
+        receivables={metrics.receivables}
+        target={metrics.target}
+        targetPct={metrics.targetPct}
+        dailySeries={metrics.dailySeries}
+        pc={metrics.pc}
+        lowStockCount={metrics.lowStock.length}
+        unpaidCount={metrics.unpaidCount}
+        lateRentalsCount={metrics.lateRentals.length}
+        activeLegalCount={metrics.activeLegal.length}
+        recentJournals={metrics.recentJournals}
+        getUnitLabel={getUnitLabel}
+        onNavigate={setRoute}
+      />
+    );
+  }
 
-      {/* ===== DESKTOP ADMIN DASHBOARD (3-column clean emerald & white matching reference) ===== */}
-      <div className="hidden md:grid md:grid-cols-1 xl:grid-cols-[minmax(0,1fr)_330px] gap-6 items-start">
+  return (
+    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_330px] gap-6 items-start">
         {/* CENTER WORKSPACE COLUMN */}
         <div className="min-w-0 space-y-5">
           {/* Top Search & Period Filter Row */}
@@ -454,9 +469,22 @@ export function DashboardView() {
               </div>
             </div>
 
+            {/* Real-time POS Accrual Revenue Trend Chart (Recharts + Firestore onSnapshot) */}
+            <PosAccrualTrendChart
+              sales={liveSales}
+              start={start}
+              end={end}
+              unitFilter={unitFilter}
+              unitLabel={unitFilter === 'ALL' ? 'Semua Unit' : unitLabels[unitFilter] || unitFilter}
+              isLive={salesLive}
+              lastSyncedAt={salesSyncedAt}
+              syncError={salesSyncError}
+              onOpenPos={() => setRoute('pos')}
+            />
+
             {/* Charts Row */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div data-glass-card="" className="admin-card p-5">
+              <div data-glass-card="" className="admin-card p-5 min-w-0">
                 <div className="mb-3 flex items-center justify-between">
                   <div>
                     <h2 className="text-sm font-semibold text-[#0F2A1F]">Pendapatan Harian</h2>
@@ -476,8 +504,7 @@ export function DashboardView() {
                     description={`Grafik akan terisi otomatis saat transaksi ${unitLabels.STORE}, ${unitLabels.CASH}, ${unitLabels.LEGAL}, ${unitLabels.COSTUME}, atau ${unitLabels.DIGITAL} dicatat.`}
                   />
                 ) : (
-                  <div className="h-56 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
+                  <MeasuredChartContainer height={224}>
                       <BarChart data={metrics.dailySeries} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
                         <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
@@ -485,12 +512,11 @@ export function DashboardView() {
                         <Tooltip contentStyle={chartTooltipStyle} formatter={(val) => [formatIDR(Number(val)), 'Pendapatan']} />
                         <Bar dataKey="revenue" fill="#0D9A3D" radius={[6, 6, 0, 0]} />
                       </BarChart>
-                    </ResponsiveContainer>
-                  </div>
+                  </MeasuredChartContainer>
                 )}
               </div>
 
-              <div data-glass-card="" className="admin-card p-5">
+              <div data-glass-card="" className="admin-card p-5 min-w-0">
                 <div className="mb-3 flex items-center justify-between">
                   <div>
                     <h2 className="text-sm font-semibold text-[#0F2A1F]">Kontribusi per Unit Bisnis</h2>
@@ -504,8 +530,7 @@ export function DashboardView() {
                     Profit Center
                   </button>
                 </div>
-                <div className="h-56 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
+                <MeasuredChartContainer height={224}>
                     <BarChart data={metrics.pc} margin={{ top: 6, right: 6, left: 0, bottom: 4 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
                       <XAxis dataKey="unitName" interval={0} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
@@ -521,8 +546,7 @@ export function DashboardView() {
                         ))}
                       </Bar>
                     </BarChart>
-                  </ResponsiveContainer>
-                </div>
+                </MeasuredChartContainer>
               </div>
             </div>
 
@@ -760,7 +784,6 @@ export function DashboardView() {
             Transaksi Baru (POS)
           </button>
         </aside>
-      </div>
-    </>
+    </div>
   );
 }

@@ -46,6 +46,11 @@ import { LiquidGlassFilters } from './LiquidGlassFilters.tsx';
 import { MeltPageTransition } from './MeltPageTransition.tsx';
 import { PWAInstallButton } from './PWAInstallButton.tsx';
 import { ReceiptModal } from './ReceiptModal.tsx';
+import {
+  useAppVersionCheck,
+  VersionHeaderBadge,
+  VersionUpdateBanner,
+} from './UpdateNotifier.tsx';
 
 interface NavGroup {
   label: string;
@@ -159,6 +164,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const isOnline = useOnlineStatus();
+  const versionState = useAppVersionCheck();
   const lakeRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
@@ -244,12 +250,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <button
           onClick={() => handleNav('dashboard')}
           className="flex items-center gap-2.5 text-left cursor-pointer focus:outline-none min-w-0"
-          aria-label="Ruang Enter — Kembali ke Dashboard"
+          aria-label="MPOS Kasir — Kembali ke Dashboard"
         >
           <span className="w-9 h-9 rounded-full bg-[#E3F5EA] border border-[#BFE7CE] flex items-center justify-center p-1.5 shrink-0">
             <img
               src="/assets/aistudio/Futuristic_RUANG_ENTER_Logo_febb8853.png"
-              alt="Ruang Enter"
+              alt="MPOS Kasir"
               className="w-full h-full object-contain"
               style={{
                 filter:
@@ -258,7 +264,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             />
           </span>
           <span className="font-bold text-sm tracking-tight text-[#0F2A1F] whitespace-nowrap truncate">
-            Ruang Enter
+            MPOS Kasir
           </span>
         </button>
         <button
@@ -339,12 +345,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <LogOut className="w-3.5 h-3.5" />
           Keluar
         </button>
+        <div className="flex flex-col items-center gap-1.5 pt-1 text-center">
+          <VersionHeaderBadge state={versionState} variant="light" />
+          <div className="text-[10px] text-slate-400">
+            @2026 Copyright Enter Tec
+          </div>
+        </div>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen relative flex bg-[#F5F4F2] lg:bg-[#F2F6F3]">
+    <div className="min-h-screen relative flex bg-[#F4F7FA] lg:bg-[#F2F6F3]">
       {/* Global SVG Optical Filter Bank kept for smooth transitions */}
       <LiquidGlassFilters />
 
@@ -372,45 +384,71 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col relative z-10">
-        {/* Mobile Header (matches attached mobile dashboard reference) */}
-        <header className="lg:hidden sticky top-0 z-30 bg-[#F5F4F2]/92 backdrop-blur-md px-4 py-3 flex items-center justify-between gap-3 no-print">
-          <button
-            type="button"
-            onClick={() => handleNav('dashboard')}
-            className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
-          >
-            <span className="w-10 h-10 rounded-xl bg-[#141414] text-white text-sm font-bold flex items-center justify-center shrink-0">
-              {ownerInitial}
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[11px] text-neutral-500 leading-tight">{getGreeting()}</span>
-              <span className="block text-[15px] font-bold text-[#141414] leading-tight truncate">
-                {route === 'dashboard' ? ownerDisplay : currentGroupAndItem.item}
+        {/* Mobile Header (curved mint-teal banner matching attached reference UI) */}
+        <header className="lg:hidden sticky top-0 z-30 mobile-header-mint rounded-b-[28px] px-4 pt-3.5 pb-4 no-print">
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => handleNav('dashboard')}
+              className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
+            >
+              <span className="w-10 h-10 rounded-full bg-white/25 ring-2 ring-white/60 text-white text-sm font-bold flex items-center justify-center shrink-0">
+                {ownerInitial}
               </span>
-            </span>
-          </button>
+              <span className="min-w-0">
+                <span className="block text-[11px] font-medium text-teal-50/90 leading-tight">
+                  {getGreeting()}
+                </span>
+                <span className="block text-[15px] font-bold text-white leading-tight truncate">
+                  {route === 'dashboard' ? `Halo, ${ownerDisplay}` : currentGroupAndItem.item}
+                </span>
+              </span>
+            </button>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => handleNav('notifications')}
-              aria-label="Notifikasi"
-              className="relative w-10 h-10 rounded-full bg-white shadow-[0_4px_12px_-4px_rgba(0,0,0,0.12)] flex items-center justify-center text-[#141414] cursor-pointer"
-            >
-              <Bell className="w-4 h-4" />
-              {alertTotal > 0 && (
-                <span className="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-[#C81E2B] ring-2 ring-white" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Buka menu navigasi"
-              className="w-10 h-10 rounded-full bg-white shadow-[0_4px_12px_-4px_rgba(0,0,0,0.12)] flex items-center justify-center text-[#141414] cursor-pointer"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleNav('notifications')}
+                aria-label="Notifikasi"
+                className="relative w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-sm flex items-center justify-center text-white cursor-pointer transition-colors"
+              >
+                <Bell className="w-4 h-4" />
+                {alertTotal > 0 && (
+                  <span className="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-[#FF8A71] ring-2 ring-[#22C29D]" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                aria-label="Buka menu navigasi"
+                className="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-sm flex items-center justify-center text-white cursor-pointer transition-colors"
+              >
+                <Menu className="w-4 h-4" />
+              </button>
+            </div>
           </div>
+
+          {/* Integrated quick-jump pill bar matching search header in reference (dashboard home) */}
+          {route === 'dashboard' && (
+            <div className="mt-3 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleNav('products')}
+                className="flex-1 h-10 px-3.5 rounded-full bg-white/25 backdrop-blur-sm text-left text-xs text-white/95 flex items-center gap-2 cursor-pointer active:scale-[0.99] transition-transform"
+              >
+                <Package className="w-3.5 h-3.5 text-white shrink-0" />
+                <span className="truncate">Cari produk, jasa, atau unit...</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNav('pos')}
+                aria-label="Buka Kasir POS"
+                className="w-10 h-10 rounded-full bg-white text-[#1EB894] shadow-sm flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-transform"
+              >
+                <ShoppingCart className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </header>
 
         {/* Desktop Header (clean white top bar matching attached emerald admin reference) */}
@@ -436,12 +474,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 px-4 pt-2 pb-28 sm:px-6 lg:p-6 max-w-[1460px] w-full mx-auto">
+        {/* Automated PWA Version Check Notification Banner directly below AppShell header */}
+        <VersionUpdateBanner state={versionState} />
+
+        <main className="flex-1 px-4 pt-2 pb-6 sm:px-6 lg:p-6 max-w-[1460px] w-full mx-auto">
           <MeltPageTransition routeKey={route}>{children}</MeltPageTransition>
         </main>
+
+        {/* Footer with copyright and clickable app version check button */}
+        <footer className="no-print border-t border-slate-200/70 bg-white/60 px-4 sm:px-6 pt-3.5 pb-24 lg:py-3.5">
+          <div className="max-w-[1460px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <span>@2026 Copyright Enter Tec</span>
+            <VersionHeaderBadge state={versionState} variant="light" />
+          </div>
+        </footer>
       </div>
 
-      {/* Mobile Floating Pill Bottom Navigation Bar (4 primary tabs matching reference) */}
+      {/* Mobile Floating Pill Bottom Navigation Bar (fresh mint-teal active pill matching reference) */}
       <nav
         aria-label="Navigasi utama mobile"
         className="lg:hidden fixed bottom-3 left-4 right-4 z-40 h-16 rounded-full mobile-floating-nav px-2.5 flex items-center justify-around no-print"
@@ -458,8 +507,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               title={tab.label}
               className={`min-w-[48px] min-h-[48px] rounded-full flex items-center justify-center transition-all cursor-pointer ${
                 active
-                  ? 'w-12 h-12 bg-[#141414] text-white shadow-[0_6px_16px_-4px_rgba(0,0,0,0.35)]'
-                  : 'text-neutral-400 hover:text-neutral-700'
+                  ? 'w-12 h-12 bg-gradient-to-br from-[#2FD0A7] to-[#1EB894] text-white shadow-[0_8px_18px_-4px_rgba(31,185,150,0.55)]'
+                  : 'text-[#8B97A8] hover:text-[#1E2432]'
               }`}
             >
               <Icon className="w-5 h-5" />

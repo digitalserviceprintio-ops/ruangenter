@@ -183,94 +183,194 @@ export async function downloadThermalReceiptPDF(receipt: ReceiptData) {
     }
   }
 
-  const estHeight = Math.max(115, 76 + logoHeightMm + receipt.items.length * 10);
+  const totalQty = receipt.items.reduce((s, it) => s + it.qty, 0);
+  const estHeight = Math.max(132, 98 + logoHeightMm + receipt.items.length * 10 + (receipt.discount > 0 ? 7 : 0));
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
     format: [widthMm, estHeight],
   });
   const cx = widthMm / 2;
+  const padX = 3;
   let y = 6;
+
+  const drawDoubleLine = () => {
+    doc.setDrawColor(20, 20, 20);
+    doc.setLineWidth(0.25);
+    doc.line(padX, y, widthMm - padX, y);
+    doc.line(padX, y + 0.9, widthMm - padX, y + 0.9);
+    y += 4;
+  };
+  const drawDashedLine = () => {
+    doc.setDrawColor(110, 110, 110);
+    doc.setLineWidth(0.2);
+    doc.setLineDashPattern([1, 1], 0);
+    doc.line(padX, y, widthMm - padX, y);
+    doc.setLineDashPattern([], 0);
+    y += 3.5;
+  };
 
   if (logoDataUrl && logoHeightMm > 0) {
     doc.addImage(logoDataUrl, 'PNG', cx - logoWidthMm / 2, y, logoWidthMm, logoHeightMm);
     y += logoHeightMm + 3;
   }
 
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('courier', 'bold');
   doc.setFontSize(receipt.paperWidth === '58mm' ? 10 : 12);
-  doc.text(receipt.businessName, cx, y, { align: 'center' });
-  y += 4;
+  doc.text(receipt.businessName.toUpperCase(), cx, y, { align: 'center' });
+  y += 3.5;
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
+  doc.setFont('courier', 'normal');
+  doc.setFontSize(6.5);
+  doc.text(receipt.unitName.toUpperCase(), cx, y, { align: 'center' });
+  y += 3;
   if (receipt.address) {
-    doc.text(receipt.address, cx, y, { align: 'center', maxWidth: widthMm - 6 });
-    y += 4;
+    const lines = doc.splitTextToSize(receipt.address, widthMm - 8);
+    doc.text(lines, cx, y, { align: 'center' });
+    y += lines.length * 2.8 + 0.8;
   }
   if (receipt.phone) {
-    doc.text(receipt.phone, cx, y, { align: 'center' });
-    y += 4;
+    doc.text(`Telp: ${receipt.phone}`, cx, y, { align: 'center' });
+    y += 3;
   }
 
-  doc.line(3, y, widthMm - 3, y);
-  y += 4;
-  doc.text(`No: ${receipt.receiptNumber}`, 3, y);
-  y += 3.5;
-  doc.text(`Tgl: ${receipt.date}  |  ${receipt.unitName}`, 3, y);
-  y += 3.5;
+  drawDoubleLine();
+  doc.setFontSize(6.5);
+  doc.text('No. Struk', padX, y);
+  doc.setFont('courier', 'bold');
+  doc.text(receipt.receiptNumber, widthMm - padX, y, { align: 'right' });
+  doc.setFont('courier', 'normal');
+  y += 3.2;
+  doc.text('Tanggal', padX, y);
+  doc.text(receipt.date, widthMm - padX, y, { align: 'right' });
+  y += 3.2;
+  doc.text('Kasir/Unit', padX, y);
+  doc.text(receipt.unitName.toUpperCase(), widthMm - padX, y, { align: 'right' });
+  y += 3.2;
   if (receipt.customerName) {
-    doc.text(`Pelanggan: ${receipt.customerName}`, 3, y);
-    y += 3.5;
+    doc.text('Pelanggan', padX, y);
+    doc.text(receipt.customerName.slice(0, 20), widthMm - padX, y, { align: 'right' });
+    y += 3.2;
   }
-  doc.line(3, y, widthMm - 3, y);
-  y += 4;
+  drawDashedLine();
 
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(6);
+  doc.text('BARANG / QTY x HARGA', padX, y);
+  doc.text('JUMLAH', widthMm - padX, y, { align: 'right' });
+  y += 3.2;
+
+  doc.setFontSize(6.5);
   for (const item of receipt.items) {
-    doc.setFont('helvetica', 'bold');
-    doc.text(item.name.slice(0, receipt.paperWidth === '58mm' ? 24 : 34), 3, y);
-    y += 3.5;
-    doc.setFont('helvetica', 'normal');
-    doc.text(`${item.qty} x ${formatIDR(item.price)}`, 3, y);
-    doc.text(formatIDR(item.total), widthMm - 3, y, { align: 'right' });
-    y += 4;
+    doc.setFont('courier', 'bold');
+    const maxChars = receipt.paperWidth === '58mm' ? 28 : 40;
+    doc.text(item.name.toUpperCase().slice(0, maxChars), padX, y);
+    y += 3.2;
+    doc.setFont('courier', 'normal');
+    doc.text(
+      ` ${item.qty} x ${Math.round(item.price).toLocaleString('id-ID')}`,
+      padX,
+      y
+    );
+    doc.text(
+      Math.round(item.total).toLocaleString('id-ID'),
+      widthMm - padX,
+      y,
+      { align: 'right' }
+    );
+    y += 3.8;
   }
 
-  doc.line(3, y, widthMm - 3, y);
-  y += 4;
-  doc.text('Subtotal', 3, y);
-  doc.text(formatIDR(receipt.subtotal), widthMm - 3, y, { align: 'right' });
-  y += 3.5;
+  drawDashedLine();
+  doc.text('Total Item', padX, y);
+  doc.text(`${receipt.items.length} jenis (${totalQty} qty)`, widthMm - padX, y, { align: 'right' });
+  y += 3.2;
+  doc.text('Subtotal', padX, y);
+  doc.text(formatIDR(receipt.subtotal), widthMm - padX, y, { align: 'right' });
+  y += 3.2;
   if (receipt.discount > 0) {
-    doc.text('Diskon', 3, y);
-    doc.text(`-${formatIDR(receipt.discount)}`, widthMm - 3, y, { align: 'right' });
-    y += 3.5;
+    doc.text('Diskon', padX, y);
+    doc.text(`-${formatIDR(receipt.discount)}`, widthMm - padX, y, { align: 'right' });
+    y += 3.2;
   }
-  doc.setFont('helvetica', 'bold');
-  doc.text('Total', 3, y);
-  doc.text(formatIDR(receipt.total), widthMm - 3, y, { align: 'right' });
-  y += 3.5;
-  doc.setFont('helvetica', 'normal');
-  doc.text(`Bayar (${receipt.paymentMethod})`, 3, y);
-  doc.text(formatIDR(receipt.paidAmount), widthMm - 3, y, { align: 'right' });
-  y += 3.5;
-  doc.text('Kembali', 3, y);
-  doc.text(formatIDR(receipt.changeAmount), widthMm - 3, y, { align: 'right' });
-  y += 3.5;
+
+  doc.setDrawColor(20, 20, 20);
+  doc.setLineWidth(0.25);
+  doc.line(padX, y, widthMm - padX, y);
+  y += 3.6;
+
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(7.5);
+  doc.text('TOTAL BELANJA', padX, y);
+  doc.text(formatIDR(receipt.total), widthMm - padX, y, { align: 'right' });
+  y += 3.8;
+
+  doc.setFont('courier', 'normal');
+  doc.setFontSize(6.5);
+  doc.text(`BAYAR (${receipt.paymentMethod})`, padX, y);
+  doc.text(formatIDR(receipt.paidAmount), widthMm - padX, y, { align: 'right' });
+  y += 3.2;
+  doc.setFont('courier', 'bold');
+  doc.text('KEMBALI', padX, y);
+  doc.text(formatIDR(receipt.changeAmount), widthMm - padX, y, { align: 'right' });
+  y += 3.2;
   if (receipt.remainingReceivable && receipt.remainingReceivable > 0) {
-    doc.text('Sisa Piutang', 3, y);
-    doc.text(formatIDR(receipt.remainingReceivable), widthMm - 3, y, { align: 'right' });
-    y += 3.5;
+    doc.text('SISA PIUTANG', padX, y);
+    doc.text(formatIDR(receipt.remainingReceivable), widthMm - padX, y, { align: 'right' });
+    y += 3.2;
   }
+
+  if (receipt.discount > 0) {
+    y += 1.5;
+    drawDashedLine();
+    doc.setFont('courier', 'bold');
+    doc.text(`*** ANDA HEMAT ${formatIDR(receipt.discount)} ***`, cx, y, { align: 'center' });
+    y += 2.5;
+    drawDashedLine();
+  }
+
   if (receipt.depositNote) {
     y += 1;
-    doc.text(receipt.depositNote, 3, y, { maxWidth: widthMm - 6 });
+    doc.setFont('courier', 'normal');
+    doc.text(receipt.depositNote, padX, y, { maxWidth: widthMm - 6 });
     y += 4;
   }
+
   y += 2;
-  doc.line(3, y, widthMm - 3, y);
-  y += 4;
-  doc.text(receipt.footer || 'Terima kasih.', cx, y, { align: 'center', maxWidth: widthMm - 6 });
+  drawDoubleLine();
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(7.5);
+  doc.text('TERIMA KASIH', cx, y, { align: 'center' });
+  y += 3.2;
+  doc.setFont('courier', 'normal');
+  doc.setFontSize(6);
+  const footerLines = doc.splitTextToSize(
+    receipt.footer || 'Terima kasih telah bertransaksi di MPOS Kasir.',
+    widthMm - 8
+  );
+  doc.text(footerLines, cx, y, { align: 'center' });
+  y += footerLines.length * 2.8 + 1;
+  doc.text('Simpan struk ini sebagai bukti transaksi sah.', cx, y, { align: 'center' });
+  y += 3;
+
+  // Deterministic vector barcode bars
+  const barWidth = receipt.paperWidth === '58mm' ? 36 : 48;
+  const startX = cx - barWidth / 2;
+  const code = receipt.receiptNumber || 'RUANGENTER';
+  const totalSlots = 64;
+  const unitW = barWidth / totalSlots;
+  doc.setFillColor(15, 15, 15);
+  for (let i = 0; i < totalSlots; i++) {
+    const ch = code.charCodeAt(i % code.length);
+    const drawBar = i === 0 || i === 2 || i === totalSlots - 1 || i === totalSlots - 3 || ((ch + i * 7) % 3 !== 0);
+    if (drawBar) {
+      const w = ((ch + i) % 5 === 0 ? 1.5 : 0.75) * unitW;
+      doc.rect(startX + i * unitW, y, Math.min(w, unitW), 8, 'F');
+    }
+  }
+  y += 10.5;
+  doc.setFontSize(5.5);
+  doc.text(code, cx, y, { align: 'center' });
 
   doc.save(`Nota-${receipt.receiptNumber}.pdf`);
 }

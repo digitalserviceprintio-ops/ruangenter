@@ -88,7 +88,7 @@ function LoginWaveHeader({ kicker, title }: { kicker: string; title: string }) {
         <div className="w-11 h-11 rounded-2xl bg-white/95 shadow-sm p-1.5 flex items-center justify-center shrink-0">
           <img
             src="/assets/aistudio/Futuristic_RUANG_ENTER_Logo_febb8853.png"
-            alt="Ruang Enter"
+            alt="MPOS Kasir"
             className="w-full h-full object-contain brightness-0"
             style={{ filter: 'brightness(0) saturate(100%) invert(24%) sepia(93%) saturate(3850%) hue-rotate(234deg) brightness(96%) contrast(98%)' }}
           />
@@ -167,7 +167,7 @@ export function LoginScreen() {
       setError('Masukkan password Anda.');
       return;
     }
-    const res = await signInWithEmail(cleanEmail, password);
+    const res = await signInWithEmail(cleanEmail, password, rememberMe);
     if (!res.ok) {
       setError(res.error || 'Gagal masuk.');
     }
@@ -333,7 +333,7 @@ export function LoginScreen() {
 
           <button
             type="button"
-            onClick={signIn}
+            onClick={() => signIn(rememberMe)}
             disabled={authBusy}
             className="w-full rounded-full flex items-center justify-center gap-2.5 border border-slate-300 bg-white text-slate-700 py-2.5 px-4 text-sm font-medium hover:bg-slate-50 transition-colors disabled:opacity-50 cursor-pointer"
           >
@@ -380,7 +380,7 @@ export function LoginScreen() {
           <div className="px-7 sm:px-8 pt-4 pb-6 w-full">{authFormBody}</div>
         </div>
         <footer className="px-6 py-5 text-center text-[11px] text-slate-400">
-          © Ruang Enter 2026 - All In One
+          @2026 Copyright Enter Tec
         </footer>
       </div>
     </div>
@@ -439,7 +439,7 @@ export function EmailVerificationScreen() {
         </div>
 
         <div className="pt-4 border-t border-slate-100 text-xs text-slate-400">
-          © Ruang Enter 2026 - All In One
+          @2026 Copyright Enter Tec
         </div>
       </div>
     </div>

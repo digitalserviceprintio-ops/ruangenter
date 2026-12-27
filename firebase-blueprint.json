@@ -121,6 +121,7 @@
         "usedInTransactions": { "type": "boolean" },
         "pendingSupplierCost": { "type": "number" },
         "priceHistory": { "type": "array" },
+        "imageUrl": { "type": "string", "maxLength": 300 },
         "updatedAt": { "type": "string" }
       },
       "required": ["ownerId", "sku", "name", "unitCode", "purchasePrice", "avgCost", "sellPrice", "stock", "minStock", "status"]
@@ -138,6 +139,7 @@
         "directCostEstimate": { "type": "number" },
         "estimatedTime": { "type": "string", "maxLength": 60 },
         "unitLabel": { "type": "string", "maxLength": 30 },
+        "imageUrl": { "type": "string", "maxLength": 300 },
         "status": { "type": "string", "enum": ["ACTIVE", "ARCHIVED"] }
       },
       "required": ["ownerId", "code", "name", "unitCode", "standardRate", "directCostEstimate", "status"]

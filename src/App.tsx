@@ -51,7 +51,7 @@ function WorkspaceRouter() {
   if (!authReady) {
     return (
       <div className="min-h-screen bg-[#F3F6FA] flex items-center justify-center p-6">
-        <div className="text-sm text-slate-600">Memuat Ruang Enter Business Control Center...</div>
+        <div className="text-sm text-slate-600">Memuat MPOS Kasir...</div>
       </div>
     );
   }

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis } from 'recharts';
+import { MeasuredChartContainer } from '../components/MeasuredChartContainer.tsx';
 import { FileDown, FileSpreadsheet } from 'lucide-react';
 import { useApp } from '../context/AppContext.tsx';
 import {
@@ -73,9 +74,8 @@ export function ProfitCenterView() {
         </div>
       </div>
 
-      <Card className="p-5">
-        <div className="h-72 w-full">
-          <ResponsiveContainer width="100%" height="100%">
+      <Card className="p-5 min-w-0">
+        <MeasuredChartContainer height={288}>
             <BarChart data={rows} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
               <XAxis dataKey="unitName" tick={{ fontSize: 11, fill: '#475569' }} axisLine={false} tickLine={false} />
@@ -85,8 +85,7 @@ export function ProfitCenterView() {
               <Bar dataKey="revenue" name="Pendapatan" fill="#142B46" radius={[4, 4, 0, 0]} />
               <Bar dataKey="operatingProfit" name="Laba Operasional" fill="#16A36A" radius={[4, 4, 0, 0]} />
             </BarChart>
-          </ResponsiveContainer>
-        </div>
+        </MeasuredChartContainer>
       </Card>
 
       <Card className="overflow-hidden">
@@ -165,7 +164,7 @@ export function BusinessHealthView() {
           <p className="mt-1 text-xs text-slate-600">
             {health.score === null
               ? 'Skor belum dihitung karena belum ada cukup transaksi aktual pada database.'
-              : 'Dihitung otomatis dari data buku besar dan transaksi riil Ruang Enter.'}
+              : 'Dihitung otomatis dari data buku besar dan transaksi riil MPOS Kasir.'}
           </p>
         </div>
         <div className="text-left sm:text-right">

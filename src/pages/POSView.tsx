@@ -244,18 +244,28 @@ export function POSView() {
                     key={p.id}
                     onClick={() => addToCart(p.id)}
                     disabled={p.stock <= 0}
-                    className="text-left bg-white border border-slate-200 rounded-xl p-4 hover:border-[#142B46] transition-colors disabled:opacity-50 cursor-pointer"
+                    className="text-left bg-white border border-slate-200 rounded-xl p-3.5 hover:border-[#142B46] transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-3"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-[#142B46] truncate">{p.name}</div>
-                        <div className="text-[11px] font-mono text-slate-500 mt-0.5">{p.sku} · {p.categoryName || 'Barang'}</div>
+                    {p.imageUrl && (
+                      <img
+                        src={p.imageUrl}
+                        alt={p.name}
+                        className="w-16 h-16 rounded-lg object-cover border border-slate-100 shrink-0 bg-slate-50"
+                        loading="lazy"
+                      />
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-[#142B46] truncate">{p.name}</div>
+                          <div className="text-[11px] font-mono text-slate-500 mt-0.5 truncate">{p.sku} · {p.categoryName || 'Barang'}</div>
+                        </div>
+                        <StatusText text={`Stok ${p.stock}`} tone={p.stock <= 0 ? 'red' : p.stock <= p.minStock ? 'amber' : 'emerald'} />
                       </div>
-                      <StatusText text={`Stok ${p.stock}`} tone={p.stock <= 0 ? 'red' : p.stock <= p.minStock ? 'amber' : 'emerald'} />
-                    </div>
-                    <div className="mt-3 flex items-baseline justify-between">
-                      <span className="text-base font-mono font-semibold text-[#142B46] tabular-nums">{formatIDR(p.sellPrice)}</span>
-                      <span className="text-[11px] font-mono text-slate-500 tabular-nums">HPP {formatIDR(p.avgCost)}</span>
+                      <div className="mt-2.5 flex items-baseline justify-between">
+                        <span className="text-base font-mono font-semibold text-[#142B46] tabular-nums">{formatIDR(p.sellPrice)}</span>
+                        <span className="text-[11px] font-mono text-slate-500 tabular-nums">HPP {formatIDR(p.avgCost)}</span>
+                      </div>
                     </div>
                   </button>
                 ))}

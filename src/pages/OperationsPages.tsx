@@ -6,6 +6,7 @@ import {
   Plus,
   Printer,
   Search,
+  Sparkles,
   Trash2,
   Wallet,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import {
   recordServiceOrder,
   returnRentalOrder,
   saveRentalItem,
+  seedKonterSampleCatalog,
   settleReceivable,
   updateRentalOrderStatus,
   updateServiceOrderStatus,
@@ -652,6 +654,7 @@ export function EnterServiceView({ unitCode }: { unitCode: 'LEGAL' | 'DIGITAL' }
   const [settleAmount, setSettleAmount] = useState('');
   const [settleAccount, setSettleAccount] = useState('1001');
   const [settling, setSettling] = useState(false);
+  const [seedingKonter, setSeedingKonter] = useState(false);
 
   // Reset cart & defaults when switching between Jasa and Konter
   useEffect(() => {
@@ -741,6 +744,29 @@ export function EnterServiceView({ unitCode }: { unitCode: 'LEGAL' | 'DIGITAL' }
     .filter((o) => o.status !== 'Dibatalkan')
     .reduce((s, o) => s + o.remainingReceivable, 0);
   const activeCount = orders.filter((o) => ['Baru', 'Menunggu Dokumen', 'Diproses'].includes(o.status)).length;
+
+  const handleSeedKonter = async () => {
+    setSeedingKonter(true);
+    try {
+      const res = await seedKonterSampleCatalog({
+        ownerId: user.uid,
+        existingCategories: data.categories,
+        existingProducts: data.products,
+        existingServices: data.services,
+      });
+      await refreshData();
+      const total = res.addedProducts + res.addedServices + res.addedCategories + res.updatedImages;
+      if (total === 0) {
+        toast('Semua contoh produk & jasa Konter beserta gambarnya sudah tersedia.');
+      } else {
+        toast(`Berhasil sinkron Konter: +${res.addedProducts} produk, +${res.addedServices} jasa, ${res.updatedImages} gambar.`);
+      }
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Gagal memuat contoh Konter.', 'error');
+    } finally {
+      setSeedingKonter(false);
+    }
+  };
 
   const addCatalogItem = (srvId: string, name: string, price: number, cost: number) => {
     setCart((prev) => {
@@ -1094,10 +1120,16 @@ export function EnterServiceView({ unitCode }: { unitCode: 'LEGAL' | 'DIGITAL' }
                       </button>
                     ))}
                   </div>
-                  {productCategories.length > 0 && (
-                    <span className="text-[11px] text-slate-500">
-                      {productCategories.length} kategori produk tersedia
-                    </span>
+                  {!isLegal && (
+                    <button
+                      type="button"
+                      onClick={handleSeedKonter}
+                      disabled={seedingKonter}
+                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0D9A3D] hover:underline cursor-pointer disabled:opacity-50"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      {seedingKonter ? 'Menyinkronkan...' : 'Muat / Sinkron Contoh Konter'}
+                    </button>
                   )}
                 </div>
               )}
@@ -1169,9 +1201,20 @@ export function EnterServiceView({ unitCode }: { unitCode: 'LEGAL' | 'DIGITAL' }
                       }
                       action={
                         data.products.length === 0 ? (
-                          <button type="button" onClick={() => setRoute('products')} className={btnPrimary}>
-                            Buka Produk &amp; Jasa
-                          </button>
+                          <div className="flex flex-wrap items-center justify-center gap-2">
+                            <button
+                              type="button"
+                              onClick={handleSeedKonter}
+                              disabled={seedingKonter}
+                              className={btnEmerald}
+                            >
+                              <Sparkles className="w-4 h-4" />
+                              {seedingKonter ? 'Menyinkronkan...' : 'Muat Contoh Konter'}
+                            </button>
+                            <button type="button" onClick={() => setRoute('products')} className={btnSecondary}>
+                              Buka Produk &amp; Jasa
+                            </button>
+                          </div>
                         ) : undefined
                       }
                     />
@@ -1190,7 +1233,7 @@ export function EnterServiceView({ unitCode }: { unitCode: 'LEGAL' | 'DIGITAL' }
                             addProductItem(p.id, p.name, p.sellPrice, p.avgCost, p.stock)
                           }
                           disabled={outOfStock}
-                          className={`text-left bg-white rounded-xl border p-4 transition-colors ${
+                          className={`text-left bg-white rounded-xl border overflow-hidden transition-colors flex flex-col ${
                             outOfStock
                               ? 'border-slate-200 opacity-60 cursor-not-allowed'
                               : inCart
@@ -1198,40 +1241,54 @@ export function EnterServiceView({ unitCode }: { unitCode: 'LEGAL' | 'DIGITAL' }
                               : 'border-slate-200/90 hover:border-[#142B46] cursor-pointer'
                           }`}
                         >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="text-[11px] font-medium text-slate-500 truncate">
-                              {p.categoryName || 'Umum'}
+                          {p.imageUrl && (
+                            <div className="aspect-[4/3] w-full bg-slate-50 border-b border-slate-100 overflow-hidden">
+                              <img
+                                src={p.imageUrl}
+                                alt={p.name}
+                                className="w-full h-full object-cover"
+                                loading="lazy"
+                              />
                             </div>
-                            {inCart && (
-                              <span className="text-xs font-mono font-semibold text-[#16A36A] shrink-0">
-                                {inCart.qty}×
+                          )}
+                          <div className="p-3.5 flex-1 flex flex-col justify-between">
+                            <div>
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="text-[11px] font-medium text-slate-500 truncate">
+                                  {p.categoryName || 'Umum'}
+                                </div>
+                                {inCart && (
+                                  <span className="text-xs font-mono font-semibold text-[#16A36A] shrink-0">
+                                    {inCart.qty}×
+                                  </span>
+                                )}
+                              </div>
+                              <div className="mt-0.5 text-sm font-semibold text-[#142B46] leading-snug line-clamp-2">
+                                {p.name}
+                              </div>
+                              <div className="mt-1 flex items-center justify-between text-[11px]">
+                                <span className="font-mono text-slate-500">{p.sku}</span>
+                                <span
+                                  className={`font-mono font-medium ${
+                                    outOfStock
+                                      ? 'text-red-700'
+                                      : lowStock
+                                      ? 'text-amber-700'
+                                      : 'text-[#16A36A]'
+                                  }`}
+                                >
+                                  {outOfStock ? 'Habis' : `Stok ${p.stock}`}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="mt-3 flex items-baseline justify-between">
+                              <span className="text-sm font-mono font-semibold text-[#142B46] tabular-nums">
+                                {formatIDR(p.sellPrice)}
                               </span>
-                            )}
-                          </div>
-                          <div className="mt-0.5 text-sm font-semibold text-[#142B46] leading-snug">
-                            {p.name}
-                          </div>
-                          <div className="mt-1 flex items-center justify-between text-[11px]">
-                            <span className="font-mono text-slate-500">{p.sku}</span>
-                            <span
-                              className={`font-mono font-medium ${
-                                outOfStock
-                                  ? 'text-red-700'
-                                  : lowStock
-                                  ? 'text-amber-700'
-                                  : 'text-[#16A36A]'
-                              }`}
-                            >
-                              {outOfStock ? 'Habis' : `Stok ${p.stock}`}
-                            </span>
-                          </div>
-                          <div className="mt-3 flex items-baseline justify-between">
-                            <span className="text-sm font-mono font-semibold text-[#142B46] tabular-nums">
-                              {formatIDR(p.sellPrice)}
-                            </span>
-                            <span className="text-[11px] font-mono text-slate-500 tabular-nums">
-                              HPP {formatIDR(p.avgCost)}
-                            </span>
+                              <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+                                HPP {formatIDR(p.avgCost)}
+                              </span>
+                            </div>
                           </div>
                         </button>
                       );
@@ -1257,31 +1314,45 @@ export function EnterServiceView({ unitCode }: { unitCode: 'LEGAL' | 'DIGITAL' }
                         key={s.id}
                         type="button"
                         onClick={() => addCatalogItem(s.id, s.name, s.standardRate, s.directCostEstimate)}
-                        className={`text-left bg-white rounded-xl border p-4 transition-colors cursor-pointer ${
+                        className={`text-left bg-white rounded-xl border overflow-hidden transition-colors cursor-pointer flex flex-col ${
                           inCart
                             ? 'border-[#16A36A] ring-1 ring-[#16A36A]/30'
                             : 'border-slate-200/90 hover:border-[#142B46]'
                         }`}
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="text-sm font-semibold text-[#142B46] leading-snug">{s.name}</div>
-                          {inCart && (
-                            <span className="text-xs font-mono font-semibold text-[#16A36A] shrink-0">
-                              {inCart.qty}×
+                        {s.imageUrl && (
+                          <div className="aspect-[4/3] w-full bg-slate-50 border-b border-slate-100 overflow-hidden">
+                            <img
+                              src={s.imageUrl}
+                              alt={s.name}
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                            />
+                          </div>
+                        )}
+                        <div className="p-3.5 flex-1 flex flex-col justify-between">
+                          <div>
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="text-sm font-semibold text-[#142B46] leading-snug">{s.name}</div>
+                              {inCart && (
+                                <span className="text-xs font-mono font-semibold text-[#16A36A] shrink-0">
+                                  {inCart.qty}×
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-1 text-[11px] text-slate-500">
+                              {s.unitLabel || (isLegal ? 'paket' : 'job')}
+                              {s.estimatedTime ? ` · Est. ${s.estimatedTime}` : ''}
+                            </div>
+                          </div>
+                          <div className="mt-3 flex items-baseline justify-between">
+                            <span className="text-sm font-mono font-semibold text-[#142B46] tabular-nums">
+                              {formatIDR(s.standardRate)}
                             </span>
-                          )}
-                        </div>
-                        <div className="mt-1 text-[11px] text-slate-500">
-                          {s.unitLabel || (isLegal ? 'paket' : 'job')}
-                          {s.estimatedTime ? ` · Est. ${s.estimatedTime}` : ''}
-                        </div>
-                        <div className="mt-3 flex items-baseline justify-between">
-                          <span className="text-sm font-mono font-semibold text-[#142B46] tabular-nums">
-                            {formatIDR(s.standardRate)}
-                          </span>
-                          <span className="text-[11px] font-mono text-slate-500 tabular-nums">
-                            Biaya {formatIDR(s.directCostEstimate)}
-                          </span>
+                            <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+                              Biaya {formatIDR(s.directCostEstimate)}
+                            </span>
+                          </div>
                         </div>
                       </button>
                     );

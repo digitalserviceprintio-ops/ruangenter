@@ -242,36 +242,34 @@ body {
     inset -3px -3px 6px #ffffff;
 }
 
-/* ===== Mobile Reference Surface System (Alabaster, Charcoal & Hatched Crimson) ===== */
+/* ===== Mobile Reference Surface System (Mint-Teal, Lavender & Soft Cloud) ===== */
+.mobile-header-mint {
+  background: linear-gradient(135deg, #2cd4a8 0%, #22c29d 58%, #1bb390 100%);
+  box-shadow: 0 12px 28px -12px rgba(27, 179, 144, 0.45);
+}
+
 .mobile-card {
   background: #ffffff;
-  border-radius: 22px;
-  box-shadow: 0 6px 20px -10px rgba(17, 17, 17, 0.08);
-  border: 1px solid rgba(17, 17, 17, 0.04);
+  border-radius: 20px;
+  box-shadow: 0 8px 24px -12px rgba(30, 36, 50, 0.12);
+  border: 1px solid rgba(30, 36, 50, 0.04);
 }
 
-.mobile-hero-dark {
-  background: linear-gradient(155deg, #1b1b1d 0%, #111113 100%);
-  border-radius: 24px;
-  box-shadow: 0 14px 32px -12px rgba(17, 17, 17, 0.35);
+.mobile-hero-lavender {
+  background: linear-gradient(130deg, #685bf0 0%, #7d70f7 56%, #9589fb 100%);
+  border-radius: 22px;
+  box-shadow: 0 14px 30px -12px rgba(104, 91, 240, 0.46);
 }
 
-.mobile-crimson-hatch {
-  background-color: #9e0f1c;
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(255, 255, 255, 0.075) 0px,
-    rgba(255, 255, 255, 0.075) 2px,
-    transparent 2px,
-    transparent 8px
-  );
-  border-radius: 22px;
-  box-shadow: 0 12px 28px -12px rgba(158, 15, 28, 0.45);
+.mobile-mint-card {
+  background: linear-gradient(140deg, #32d6ac 0%, #1fb996 100%);
+  border-radius: 20px;
+  box-shadow: 0 12px 26px -12px rgba(31, 185, 150, 0.46);
 }
 
 .mobile-floating-nav {
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 14px 34px -8px rgba(17, 17, 17, 0.16), 0 0 0 1px rgba(17, 17, 17, 0.04);
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 12px 32px -8px rgba(30, 36, 50, 0.18), 0 0 0 1px rgba(30, 36, 50, 0.04);
 }
 
 /* ===== Clean Emerald & White Admin Dashboard System (Reference UI) ===== */
@@ -320,6 +318,36 @@ body {
   background: rgba(100, 116, 139, 0.5);
 }
 
+/* Supermarket thermal receipt paper preview edges */
+.receipt-paper {
+  position: relative;
+  background-color: #fefefd;
+  box-shadow: 0 12px 30px -10px rgba(15, 23, 42, 0.2), 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+.receipt-paper::before,
+.receipt-paper::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background-repeat: repeat-x;
+  background-size: 12px 8px;
+  pointer-events: none;
+}
+.receipt-paper::before {
+  top: -8px;
+  background-image:
+    linear-gradient(135deg, transparent 50%, #fefefd 50%),
+    linear-gradient(225deg, transparent 50%, #fefefd 50%);
+}
+.receipt-paper::after {
+  bottom: -8px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #fefefd 50%),
+    linear-gradient(315deg, transparent 50%, #fefefd 50%);
+}
+
 /* Thermal Receipt Printing (58mm / 80mm) */
 @media print {
   body * {
@@ -341,6 +369,10 @@ body {
     border: none !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+  #thermal-receipt-print::before,
+  #thermal-receipt-print::after {
+    display: none !important;
   }
   #thermal-receipt-print img {
     display: block;

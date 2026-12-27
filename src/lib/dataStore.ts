@@ -55,6 +55,7 @@ import {
   buildDefaultBusinessUnits,
   buildDefaultCategories,
   buildDefaultSettings,
+  buildKonterSampleCatalog,
 } from './seedData.ts';
 
 function ensurePeriodOpen(dateStr: string, closedPeriods: string[] = []) {
@@ -129,7 +130,7 @@ export async function initializeOwnerMasterData(
     const { id, ...rest } = c;
     batch.set(doc(db, 'categories', id), stripUndefined(rest));
   }
-  const audit = buildAuditLog(ownerId, 'INIT_MASTER', 'settings', 'Inisialisasi master data 5 unit bisnis dan 25 akun CoA Ruang Enter.');
+  const audit = buildAuditLog(ownerId, 'INIT_MASTER', 'settings', 'Inisialisasi master data 5 unit bisnis dan 25 akun CoA MPOS Kasir.');
   const { id: auditId, ...auditRest } = audit;
   batch.set(doc(db, 'audit_logs', auditId), stripUndefined(auditRest));
 
@@ -296,6 +297,25 @@ export async function updateBusinessUnit(
   }
 }
 
+export async function deleteBusinessUnit(ownerId: string, unit: BusinessUnit) {
+  try {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'business_units', unit.id));
+    const log = buildAuditLog(
+      ownerId,
+      'DELETE_BUSINESS_UNIT',
+      'business_units',
+      `Unit usaha ${unit.code} ("${unit.name}") dihapus oleh pemilik.`,
+      unit.id
+    );
+    const { id, ...rest } = log;
+    batch.set(doc(db, 'audit_logs', id), stripUndefined(rest));
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `business_units/${unit.id}`);
+  }
+}
+
 export async function saveCategory(ownerId: string, cat: Omit<Category, 'id' | 'ownerId'>, existingId?: string) {
   const id = existingId || generateSafeId('cat');
   try {
@@ -414,6 +434,82 @@ export async function deleteServiceItem(id: string) {
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `services/${id}`);
   }
+}
+
+export async function seedKonterSampleCatalog(params: {
+  ownerId: string;
+  existingCategories: Category[];
+  existingProducts: Product[];
+  existingServices: ServiceItem[];
+}): Promise<{ addedCategories: number; addedProducts: number; addedServices: number; updatedImages: number }> {
+  const { ownerId, existingCategories, existingProducts, existingServices } = params;
+  const sample = buildKonterSampleCatalog(ownerId);
+  const existingCatNames = new Set(existingCategories.map((c) => c.name.trim().toLowerCase()));
+  const existingProdBySku = new Map(existingProducts.map((p) => [p.sku.trim().toUpperCase(), p]));
+  const existingSrvByCode = new Map(existingServices.map((s) => [s.code.trim().toUpperCase(), s]));
+
+  const batch = writeBatch(db);
+  let addedCategories = 0;
+  let addedProducts = 0;
+  let addedServices = 0;
+  let updatedImages = 0;
+
+  for (const cat of sample.categories) {
+    if (!existingCatNames.has(cat.name.trim().toLowerCase())) {
+      const { id, ...rest } = cat;
+      batch.set(doc(db, 'categories', id), stripUndefined(rest));
+      addedCategories += 1;
+    }
+  }
+
+  for (const prod of sample.products) {
+    const existing = existingProdBySku.get(prod.sku.trim().toUpperCase());
+    if (!existing) {
+      const { id, ...rest } = prod;
+      batch.set(doc(db, 'products', id), stripUndefined(rest));
+      addedProducts += 1;
+    } else if (!existing.imageUrl && prod.imageUrl) {
+      batch.update(doc(db, 'products', existing.id), {
+        imageUrl: prod.imageUrl,
+        updatedAt: getJakartaNowISO(),
+      });
+      updatedImages += 1;
+    }
+  }
+
+  for (const srv of sample.services) {
+    const existing = existingSrvByCode.get(srv.code.trim().toUpperCase());
+    if (!existing) {
+      const { id, ...rest } = srv;
+      batch.set(doc(db, 'services', id), stripUndefined(rest));
+      addedServices += 1;
+    } else if (!existing.imageUrl && srv.imageUrl) {
+      batch.update(doc(db, 'services', existing.id), {
+        imageUrl: srv.imageUrl,
+      });
+      updatedImages += 1;
+    }
+  }
+
+  if (addedCategories + addedProducts + addedServices + updatedImages === 0) {
+    return { addedCategories: 0, addedProducts: 0, addedServices: 0, updatedImages: 0 };
+  }
+
+  const log = buildAuditLog(
+    ownerId,
+    'SEED_KONTER_CATALOG',
+    'products',
+    `Sinkron katalog Konter: +${addedProducts} produk, +${addedServices} jasa, +${addedCategories} kategori, ${updatedImages} gambar dilengkapi.`
+  );
+  const { id: logId, ...logRest } = log;
+  batch.set(doc(db, 'audit_logs', logId), stripUndefined(logRest));
+
+  try {
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'konter_sample_catalog');
+  }
+  return { addedCategories, addedProducts, addedServices, updatedImages };
 }
 
 /**

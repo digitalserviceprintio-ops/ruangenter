@@ -50,7 +50,7 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold text-[#142B46]">
-                {isIOS ? 'Pasang di iPhone / iPad' : 'Instal Aplikasi Ruang Enter'}
+                {isIOS ? 'Pasang di iPhone / iPad' : 'Instal Aplikasi MPOS Kasir'}
               </h3>
               <button
                 type="button"
@@ -71,7 +71,7 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
               <ol className="mt-3 space-y-2 text-sm text-slate-600 list-decimal list-inside">
                 <li>Buka URL aplikasi langsung di tab baru <strong>Google Chrome</strong> atau <strong>Microsoft Edge</strong>.</li>
                 <li>Klik ikon <strong>Instal Aplikasi</strong> di kanan bilah alamat (atau menu ⋮ → <strong>Instal aplikasi / Tambahkan ke layar utama</strong>).</li>
-                <li>Aplikasi <strong>Ruang Enter</strong> akan terpasang dan dapat dibuka seperti aplikasi mandiri.</li>
+                <li>Aplikasi <strong>MPOS Kasir</strong> akan terpasang dan dapat dibuka seperti aplikasi mandiri.</li>
               </ol>
             )}
             <button

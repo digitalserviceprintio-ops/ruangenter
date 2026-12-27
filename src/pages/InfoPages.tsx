@@ -15,6 +15,7 @@ import {
   Store,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext.tsx';
+import { APP_VERSION } from '../lib/appVersion.ts';
 import type { NavRoute } from '../types.ts';
 import { btnPrimary, btnSecondary, Card, PageHeader, StatusText } from '../components/ui.tsx';
 
@@ -149,7 +150,7 @@ export function GuideView() {
     <div className="space-y-6">
       <PageHeader
         title="Panduan Aplikasi"
-        subtitle="Petunjuk langkah demi langkah menggunakan seluruh fitur Ruang Enter Business Control Center."
+        subtitle="Petunjuk langkah demi langkah menggunakan seluruh fitur MPOS Kasir."
       />
 
       {/* Quick Start Flow */}
@@ -227,7 +228,7 @@ export function GuideView() {
             <li>Nyalakan printer thermal Bluetooth (58 mm / 80 mm) dan pastikan dalam jangkauan.</li>
             <li>Buka menu <strong>Pengaturan → Nota Thermal</strong> lalu klik <strong>Hubungkan Printer Bluetooth</strong> (atau langsung klik <strong>Hubungkan</strong> di jendela pratinjau nota).</li>
             <li>Pilih perangkat printer pada pop-up browser Google Chrome / Microsoft Edge.</li>
-            <li>Logo <strong>Ruang Enter</strong> otomatis dikonversi menjadi hitam-putih tajam tanpa latar hitam saat dicetak maupun diunduh PDF.</li>
+            <li>Logo <strong>MPOS Kasir</strong> otomatis dikonversi menjadi hitam-putih tajam tanpa latar hitam saat dicetak maupun diunduh PDF.</li>
             <li>Jika Bluetooth belum terhubung, tombol cetak otomatis menggunakan dialog cetak browser sebagai cadangan.</li>
           </ol>
           <button type="button" onClick={() => setRoute('printer')} className={btnSecondary}>
@@ -245,7 +246,7 @@ export function GuideView() {
             <li><strong>Android (Chrome / Edge):</strong> Klik tombol <strong>Instal Aplikasi</strong> di header atas atau menu ⋮ → <em>Instal aplikasi</em>.</li>
             <li><strong>Desktop (Chrome / Edge):</strong> Klik ikon pasang aplikasi di bilah alamat kanan atau tombol <strong>Instal Aplikasi</strong> di header.</li>
             <li><strong>iPhone / iPad (Safari):</strong> Ketuk ikon <strong>Bagikan (Share)</strong> → pilih <em>Tambahkan ke Layar Utama</em> → <em>Tambah</em>.</li>
-            <li>Aplikasi akan muncul di layar utama dengan ikon resmi <strong>Ruang Enter</strong> dan terbuka dalam tampilan mandiri.</li>
+            <li>Aplikasi akan muncul di layar utama dengan ikon resmi <strong>MPOS Kasir</strong> dan terbuka dalam tampilan mandiri.</li>
           </ul>
           <button type="button" onClick={() => setRoute('backup')} className={btnSecondary}>
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -292,8 +293,8 @@ export function AboutView() {
   const { data, setRoute, getUnitLabel } = useApp();
 
   const specs = [
-    { label: 'Nama Aplikasi', value: 'Ruang Enter Business Control Center' },
-    { label: 'Versi', value: 'v1.1 (All In One)' },
+    { label: 'Nama Aplikasi', value: 'MPOS Kasir' },
+    { label: 'Versi', value: `${APP_VERSION} (All In One)` },
     { label: 'Metode Akuntansi', value: 'Akrual Berbasis Jurnal Seimbang' },
     { label: 'Metode HPP', value: 'Moving Weighted Average' },
     { label: 'Mata Uang & Format', value: 'IDR · Pemisah titik (1.000.000)' },
@@ -306,7 +307,7 @@ export function AboutView() {
     <div className="space-y-6">
       <PageHeader
         title="Tentang Aplikasi"
-        subtitle="Informasi sistem, daftar unit usaha terintegrasi, dan spesifikasi Ruang Enter Business Control Center."
+        subtitle="Informasi sistem, daftar unit usaha terintegrasi, dan spesifikasi MPOS Kasir."
       />
 
       {/* Brand Hero */}
@@ -314,21 +315,21 @@ export function AboutView() {
         <div className="bg-[#142B46] text-white p-6 sm:p-8 flex flex-col md:flex-row md:items-center gap-6">
           <img
             src="/assets/aistudio/Futuristic_RUANG_ENTER_Logo_febb8853.png"
-            alt="Ruang Enter"
+            alt="MPOS Kasir"
             className="h-16 sm:h-20 w-auto object-contain mix-blend-screen shrink-0 self-start md:self-center"
           />
           <div className="md:border-l md:border-white/15 md:pl-6 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-semibold tracking-tight">Ruang Enter Business Control Center</h2>
+              <h2 className="text-xl font-semibold tracking-tight">MPOS Kasir</h2>
               <span className="px-2 py-0.5 rounded bg-[#16A36A]/20 text-emerald-300 text-xs font-mono font-medium">
-                v1.1
+                {APP_VERSION}
               </span>
             </div>
             <p className="text-sm text-slate-300 max-w-2xl leading-relaxed">
               Aplikasi manajemen usaha terpadu untuk mengendalikan operasional kasir, persediaan barang, penyewaan dengan deposit, arus kas, akuntansi akrual, analisis profit center, serta laporan keuangan PDF &amp; Excel dalam satu tempat.
             </p>
             <div className="pt-1 text-xs text-slate-400">
-              © Ruang Enter 2026 - All In One
+              @2026 Copyright Enter Tec
             </div>
           </div>
         </div>

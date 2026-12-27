@@ -14,7 +14,7 @@ import { btnEmerald, btnPrimary, btnSecondary, Card, EmptyState, Field, inputCls
 
 export function SettingsView() {
   const { data, user, refreshData, toast } = useApp();
-  const [businessName, setBusinessName] = useState(data?.settings.businessName || 'Ruang Enter');
+  const [businessName, setBusinessName] = useState(data?.settings.businessName || 'MPOS Kasir');
   const [ownerName, setOwnerName] = useState(data?.settings.ownerName || '');
   const [address, setAddress] = useState(data?.settings.address || '');
   const [phone, setPhone] = useState(data?.settings.phone || '');
@@ -31,13 +31,13 @@ export function SettingsView() {
         user.uid,
         {
           ...data.settings,
-          businessName: businessName.trim() || 'Ruang Enter',
+          businessName: businessName.trim() || 'MPOS Kasir',
           ownerName: ownerName.trim(),
           address: address.trim(),
           phone: phone.trim(),
           allowPartialPayment: allowPartial,
         },
-        'Pembaruan profil usaha Ruang Enter'
+        'Pembaruan profil usaha MPOS Kasir'
       );
       await refreshData();
       toast('Pengaturan profil usaha berhasil disimpan.');
@@ -96,7 +96,7 @@ export function PrinterSettingsView() {
 
   const buildTestReceipt = () => ({
     businessName: data.settings.businessName,
-    address: data.settings.address || 'Alamat Toko Ruang Enter',
+    address: data.settings.address || 'Alamat Toko MPOS Kasir',
     phone: data.settings.phone || '08xx-xxxx-xxxx',
     footer: footer || data.settings.receiptFooter,
     paperWidth,
@@ -153,7 +153,7 @@ export function PrinterSettingsView() {
     <div className="space-y-6">
       <PageHeader
         title="Pengaturan Nota Thermal & Bluetooth"
-        subtitle="Logo Ruang Enter otomatis dicetak monokrom pada kertas thermal 58 mm / 80 mm serta terhubung langsung ke printer Bluetooth aktif (Web Bluetooth ESC/POS)."
+        subtitle="Logo MPOS Kasir otomatis dicetak monokrom pada kertas thermal 58 mm / 80 mm serta terhubung langsung ke printer Bluetooth aktif (Web Bluetooth ESC/POS)."
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -265,7 +265,7 @@ export function PrinterSettingsView() {
               {thermalLogo ? (
                 <img
                   src={thermalLogo}
-                  alt="Logo Thermal Ruang Enter"
+                  alt="Logo Thermal MPOS Kasir"
                   className="max-h-14 max-w-[200px] object-contain"
                 />
               ) : (
@@ -325,7 +325,7 @@ export function BackupView() {
 
   const handleDownloadBackup = async () => {
     const payload = {
-      app: 'Ruang Enter Business Control Center',
+      app: 'MPOS Kasir',
       version: '1.1',
       exportedAt: getJakartaNowISO(),
       ownerId: user.uid,
@@ -336,7 +336,7 @@ export function BackupView() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `backup-ruang-enter-${getJakartaToday()}.json`;
+    a.download = `backup-mpos-kasir-${getJakartaToday()}.json`;
     a.click();
     URL.revokeObjectURL(url);
 

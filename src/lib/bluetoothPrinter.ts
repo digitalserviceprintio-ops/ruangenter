@@ -479,6 +479,7 @@ async function buildReceiptEscPosBytes(receipt: ReceiptData): Promise<Uint8Array
   const encoder = new TextEncoder();
   const is58 = receipt.paperWidth === '58mm';
   const chars = is58 ? 32 : 48;
+  const doubleDivider = '='.repeat(chars);
   const divider = '-'.repeat(chars);
   const out: number[] = [];
 
@@ -490,6 +491,8 @@ async function buildReceiptEscPosBytes(receipt: ReceiptData): Promise<Uint8Array
     for (const b of encoded) out.push(b);
   };
 
+  const totalQty = receipt.items.reduce((s, it) => s + it.qty, 0);
+
   // Initialize printer
   pushBytes([0x1b, 0x40]);
 
@@ -500,47 +503,68 @@ async function buildReceiptEscPosBytes(receipt: ReceiptData): Promise<Uint8Array
     pushBytes(logoBytes);
   }
 
-  // Business header (bold)
+  // Supermarket Header (uppercase bold)
   pushBytes([0x1b, 0x45, 0x01]);
-  pushLine(receipt.businessName);
+  pushLine(receipt.businessName.toUpperCase());
   pushBytes([0x1b, 0x45, 0x00]);
+  pushLine(receipt.unitName.toUpperCase());
   if (receipt.address) {
     for (const line of wrapText(receipt.address, chars)) pushLine(line);
   }
-  if (receipt.phone) pushLine(receipt.phone);
+  if (receipt.phone) pushLine(`Telp: ${receipt.phone}`);
 
-  // Left align metadata
+  // Metadata
   pushBytes([0x1b, 0x61, 0x00]);
-  pushLine(divider);
-  pushLine(padTwoCol('No', receipt.receiptNumber, chars));
-  pushLine(padTwoCol('Tgl', receipt.date, chars));
-  pushLine(padTwoCol('Unit', receipt.unitName, chars));
+  pushLine(doubleDivider);
+  pushLine(padTwoCol('No. Struk', receipt.receiptNumber, chars));
+  pushLine(padTwoCol('Tanggal', receipt.date, chars));
+  pushLine(padTwoCol('Kasir/Unit', receipt.unitName.toUpperCase(), chars));
   if (receipt.customerName) {
     pushLine(padTwoCol('Pelanggan', receipt.customerName, chars));
   }
   pushLine(divider);
+  pushLine(padTwoCol('BARANG / QTY x HARGA', 'JUMLAH', chars));
 
   // Items
   for (const item of receipt.items) {
-    for (const l of wrapText(item.name, chars)) pushLine(l);
-    pushLine(padTwoCol(`${item.qty} x ${formatIDR(item.price)}`, formatIDR(item.total), chars));
+    for (const l of wrapText(item.name.toUpperCase(), chars)) pushLine(l);
+    pushLine(
+      padTwoCol(
+        ` ${item.qty} x ${Math.round(item.price).toLocaleString('id-ID')}`,
+        Math.round(item.total).toLocaleString('id-ID'),
+        chars
+      )
+    );
   }
   pushLine(divider);
 
   // Totals
+  pushLine(padTwoCol('Total Item', `${receipt.items.length} jns (${totalQty} qty)`, chars));
   pushLine(padTwoCol('Subtotal', formatIDR(receipt.subtotal), chars));
   if (receipt.discount > 0) {
     pushLine(padTwoCol('Diskon', `-${formatIDR(receipt.discount)}`, chars));
   }
+  pushLine(divider);
   pushBytes([0x1b, 0x45, 0x01]);
-  pushLine(padTwoCol('Total', formatIDR(receipt.total), chars));
+  pushLine(padTwoCol('TOTAL BELANJA', formatIDR(receipt.total), chars));
   pushBytes([0x1b, 0x45, 0x00]);
-  pushLine(padTwoCol(`Bayar (${receipt.paymentMethod})`, formatIDR(receipt.paidAmount), chars));
-  pushLine(padTwoCol('Kembali', formatIDR(receipt.changeAmount), chars));
+  pushLine(padTwoCol(`BAYAR (${receipt.paymentMethod})`, formatIDR(receipt.paidAmount), chars));
+  pushBytes([0x1b, 0x45, 0x01]);
+  pushLine(padTwoCol('KEMBALI', formatIDR(receipt.changeAmount), chars));
+  pushBytes([0x1b, 0x45, 0x00]);
   if (receipt.remainingReceivable && receipt.remainingReceivable > 0) {
     pushBytes([0x1b, 0x45, 0x01]);
-    pushLine(padTwoCol('Sisa Piutang', formatIDR(receipt.remainingReceivable), chars));
+    pushLine(padTwoCol('SISA PIUTANG', formatIDR(receipt.remainingReceivable), chars));
     pushBytes([0x1b, 0x45, 0x00]);
+  }
+
+  if (receipt.discount > 0) {
+    pushLine(divider);
+    pushBytes([0x1b, 0x61, 0x01]);
+    pushBytes([0x1b, 0x45, 0x01]);
+    pushLine(`*** ANDA HEMAT ${formatIDR(receipt.discount)} ***`);
+    pushBytes([0x1b, 0x45, 0x00]);
+    pushBytes([0x1b, 0x61, 0x00]);
   }
 
   if (receipt.depositNote) {
@@ -549,10 +573,16 @@ async function buildReceiptEscPosBytes(receipt: ReceiptData): Promise<Uint8Array
   }
 
   // Footer centered
-  pushLine(divider);
+  pushLine(doubleDivider);
   pushBytes([0x1b, 0x61, 0x01]);
-  const footer = receipt.footer || 'Terima kasih telah bertransaksi di Ruang Enter.';
+  pushBytes([0x1b, 0x45, 0x01]);
+  pushLine('TERIMA KASIH');
+  pushBytes([0x1b, 0x45, 0x00]);
+  const footer = receipt.footer || 'Terima kasih telah bertransaksi di MPOS Kasir.';
   for (const line of wrapText(footer, chars)) pushLine(line);
+  for (const line of wrapText('Simpan struk ini sebagai bukti transaksi sah.', chars)) pushLine(line);
+  pushLine('');
+  pushLine(receipt.receiptNumber);
 
   // Feed paper & partial cut
   pushLine('');

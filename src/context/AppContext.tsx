@@ -1,9 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  browserLocalPersistence,
+  browserSessionPersistence,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
+  setPersistence,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -60,8 +63,12 @@ interface AppContextValue {
   route: NavRoute;
   setRoute: (r: NavRoute) => void;
   refreshData: () => Promise<void>;
-  signIn: () => Promise<void>;
-  signInWithEmail: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  signIn: (rememberMe?: boolean) => Promise<void>;
+  signInWithEmail: (
+    email: string,
+    password: string,
+    rememberMe?: boolean
+  ) => Promise<{ ok: boolean; error?: string }>;
   registerWithEmail: (
     name: string,
     email: string,
@@ -144,21 +151,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [authReady, user, refreshData]);
 
-  const signIn = useCallback(async () => {
-    setAuthBusy(true);
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (err) {
-      toast(mapAuthError(err), 'error');
-    } finally {
-      setAuthBusy(false);
-    }
-  }, [toast]);
-
-  const signInWithEmail = useCallback(
-    async (email: string, password: string) => {
+  const signIn = useCallback(
+    async (rememberMe = true) => {
       setAuthBusy(true);
       try {
+        await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        toast(mapAuthError(err), 'error');
+      } finally {
+        setAuthBusy(false);
+      }
+    },
+    [toast]
+  );
+
+  const signInWithEmail = useCallback(
+    async (email: string, password: string, rememberMe = true) => {
+      setAuthBusy(true);
+      try {
+        await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
         await signInWithEmailAndPassword(auth, email.trim(), password);
         return { ok: true };
       } catch (err) {
@@ -235,7 +247,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setUser(refreshed);
       setAuthTick((n) => n + 1);
       if (refreshed?.emailVerified) {
-        toast('Email terverifikasi! Selamat datang di Ruang Enter.');
+        toast('Email terverifikasi! Selamat datang di MPOS Kasir.');
         await refreshData();
         return true;
       }

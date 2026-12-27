@@ -110,7 +110,7 @@ service cloud.firestore {
       allow list: if isOwnerResource();
       allow create: if isValidId(unitId) && isOwnerIncoming() && isValidBusinessUnit(incoming());
       allow update: if isValidId(unitId) && isOwnerResource() && isValidBusinessUnit(incoming()) && ownerUnchanged() && incoming().code == existing().code;
-      allow delete: if false;
+      allow delete: if isValidId(unitId) && isOwnerResource();
     }
 
     // Chart of Accounts
@@ -193,7 +193,7 @@ service cloud.firestore {
     // Products
     function isValidProduct(d) {
       return d.keys().hasAll(['ownerId', 'sku', 'name', 'unitCode', 'purchasePrice', 'avgCost', 'sellPrice', 'stock', 'minStock', 'status'])
-        && d.keys().hasOnly(['ownerId', 'sku', 'name', 'brand', 'categoryName', 'supplierName', 'unitCode', 'purchasePrice', 'shippingCost', 'extraCost', 'avgCost', 'sellPrice', 'targetMarginPct', 'stock', 'minStock', 'unitLabel', 'status', 'usedInTransactions', 'pendingSupplierCost', 'priceHistory', 'updatedAt'])
+        && d.keys().hasOnly(['ownerId', 'sku', 'name', 'brand', 'categoryName', 'supplierName', 'unitCode', 'purchasePrice', 'shippingCost', 'extraCost', 'avgCost', 'sellPrice', 'targetMarginPct', 'stock', 'minStock', 'unitLabel', 'status', 'usedInTransactions', 'pendingSupplierCost', 'priceHistory', 'imageUrl', 'updatedAt'])
         && d.ownerId == request.auth.uid
         && reqStr(d.sku, 40)
         && reqStr(d.name, 140)
@@ -214,6 +214,7 @@ service cloud.firestore {
         && (!('usedInTransactions' in d) || d.usedInTransactions is bool)
         && (!('pendingSupplierCost' in d) || nonNegNum(d.pendingSupplierCost))
         && (!('priceHistory' in d) || (d.priceHistory is list && d.priceHistory.size() <= 30 && (d.priceHistory.size() == 0 || d.priceHistory[0] is map)))
+        && optStr(d, 'imageUrl', 300)
         && optStr(d, 'updatedAt', 40);
     }
 
@@ -229,7 +230,7 @@ service cloud.firestore {
     // Services
     function isValidService(d) {
       return d.keys().hasAll(['ownerId', 'code', 'name', 'unitCode', 'standardRate', 'directCostEstimate', 'status'])
-        && d.keys().hasOnly(['ownerId', 'code', 'name', 'unitCode', 'standardRate', 'directCostEstimate', 'estimatedTime', 'unitLabel', 'status'])
+        && d.keys().hasOnly(['ownerId', 'code', 'name', 'unitCode', 'standardRate', 'directCostEstimate', 'estimatedTime', 'unitLabel', 'imageUrl', 'status'])
         && d.ownerId == request.auth.uid
         && reqStr(d.code, 40)
         && reqStr(d.name, 140)
@@ -238,6 +239,7 @@ service cloud.firestore {
         && nonNegNum(d.directCostEstimate)
         && optStr(d, 'estimatedTime', 60)
         && optStr(d, 'unitLabel', 30)
+        && optStr(d, 'imageUrl', 300)
         && d.status in ['ACTIVE', 'ARCHIVED'];
     }
 

@@ -148,6 +148,7 @@ export interface Product {
   usedInTransactions?: boolean;
   pendingSupplierCost?: number;
   priceHistory?: PriceHistoryEntry[];
+  imageUrl?: string;
   updatedAt?: string;
 }
 
@@ -161,6 +162,7 @@ export interface ServiceItem {
   directCostEstimate: number;
   estimatedTime?: string;
   unitLabel?: string;
+  imageUrl?: string;
   status: 'ACTIVE' | 'ARCHIVED';
 }
 
