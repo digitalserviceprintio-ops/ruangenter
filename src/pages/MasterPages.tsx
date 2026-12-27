@@ -17,7 +17,7 @@ import {
   seedKonterSampleCatalog,
   updateBusinessUnit,
 } from '../lib/dataStore.ts';
-import { formatIDR, formatPct } from '../lib/format.ts';
+import { formatIDR, formatPct, safeImageUrl } from '../lib/format.ts';
 import { DEFAULT_INITIAL_ALLOCATION, KONTER_IMAGE_PRESETS } from '../lib/seedData.ts';
 import type { BusinessUnit, NavRoute, Product, ServiceItem, UnitCode } from '../types.ts';
 import { btnDanger, btnEmerald, btnPrimary, btnSecondary, Card, EmptyState, Field, inputCls, MoneyInput, PageHeader, StatusText } from '../components/ui.tsx';
@@ -1063,9 +1063,9 @@ export function ProductsServicesView() {
                       <tr key={p.id} className="hover:bg-slate-50/70">
                         <td className="py-3 px-5">
                           <div className="flex items-center gap-3">
-                            {p.imageUrl ? (
+                            {safeImageUrl(p.imageUrl) ? (
                               <img
-                                src={p.imageUrl}
+                                src={safeImageUrl(p.imageUrl)}
                                 alt={p.name}
                                 className="w-11 h-11 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-50"
                                 loading="lazy"
@@ -1135,9 +1135,9 @@ export function ProductsServicesView() {
                     <tr key={s.id} className="hover:bg-slate-50/70">
                       <td className="py-3 px-5">
                         <div className="flex items-center gap-3">
-                          {s.imageUrl ? (
+                          {safeImageUrl(s.imageUrl) ? (
                             <img
-                              src={s.imageUrl}
+                              src={safeImageUrl(s.imageUrl)}
                               alt={s.name}
                               className="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-50"
                               loading="lazy"

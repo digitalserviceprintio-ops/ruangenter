@@ -36,6 +36,7 @@ export function handleFirestoreError(
   operationType: OperationType,
   path: string | null
 ): never {
+  const safeCollectionPath = path ? path.split('/')[0] || null : null;
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -46,9 +47,9 @@ export function handleFirestoreError(
         auth.currentUser?.providerData?.map((provider) => provider.providerId).filter(Boolean) || [],
     },
     operationType,
-    path,
+    path: safeCollectionPath,
   };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  console.error('Firestore Error:', errInfo.operationType, errInfo.path || 'root');
   throw new Error(JSON.stringify(errInfo));
 }
 

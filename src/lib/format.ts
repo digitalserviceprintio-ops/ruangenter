@@ -99,6 +99,22 @@ export function csvCellSafe(value: string | number): string {
   return s;
 }
 
+export function safeImageUrl(raw?: string | null): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:') return parsed.toString();
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
 export const UNIT_LABELS: Record<string, string> = {
   STORE: 'Enter Store',
   CASH: 'Tarik Tunai',

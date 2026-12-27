@@ -31,6 +31,7 @@ import {
   formatNumber,
   generateSafeId,
   getJakartaToday,
+  safeImageUrl,
 } from '../lib/format.ts';
 import type {
   CashTransaction,
@@ -1241,10 +1242,10 @@ export function EnterServiceView({ unitCode }: { unitCode: 'LEGAL' | 'DIGITAL' }
                               : 'border-slate-200/90 hover:border-[#142B46] cursor-pointer'
                           }`}
                         >
-                          {p.imageUrl && (
+                          {safeImageUrl(p.imageUrl) && (
                             <div className="aspect-[4/3] w-full bg-slate-50 border-b border-slate-100 overflow-hidden">
                               <img
-                                src={p.imageUrl}
+                                src={safeImageUrl(p.imageUrl)}
                                 alt={p.name}
                                 className="w-full h-full object-cover"
                                 loading="lazy"
@@ -1320,10 +1321,10 @@ export function EnterServiceView({ unitCode }: { unitCode: 'LEGAL' | 'DIGITAL' }
                             : 'border-slate-200/90 hover:border-[#142B46]'
                         }`}
                       >
-                        {s.imageUrl && (
+                        {safeImageUrl(s.imageUrl) && (
                           <div className="aspect-[4/3] w-full bg-slate-50 border-b border-slate-100 overflow-hidden">
                             <img
-                              src={s.imageUrl}
+                              src={safeImageUrl(s.imageUrl)}
                               alt={s.name}
                               className="w-full h-full object-cover"
                               loading="lazy"

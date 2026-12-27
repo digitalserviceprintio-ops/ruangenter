@@ -8,6 +8,7 @@ import {
   formatIDR,
   generateSafeId,
   getJakartaToday,
+  safeImageUrl,
 } from '../lib/format.ts';
 import type { Sale } from '../types.ts';
 import {
@@ -246,9 +247,9 @@ export function POSView() {
                     disabled={p.stock <= 0}
                     className="text-left bg-white border border-slate-200 rounded-xl p-3.5 hover:border-[#142B46] transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-3"
                   >
-                    {p.imageUrl && (
+                    {safeImageUrl(p.imageUrl) && (
                       <img
-                        src={p.imageUrl}
+                        src={safeImageUrl(p.imageUrl)}
                         alt={p.name}
                         className="w-16 h-16 rounded-lg object-cover border border-slate-100 shrink-0 bg-slate-50"
                         loading="lazy"

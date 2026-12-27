@@ -16,19 +16,21 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   }
 
   componentDidCatch(error: Error) {
-    console.error('ErrorBoundary caught:', error);
+    console.error('ErrorBoundary caught:', error.name || 'RuntimeError');
   }
 
   render() {
     if (this.state.hasError) {
-      let friendly = this.state.message;
+      let friendly = 'Terjadi gangguan tampilan sementara. Silakan muat ulang halaman.';
       try {
         const parsed = JSON.parse(this.state.message);
-        if (parsed && parsed.error) {
-          friendly = `Kesalahan akses data (${parsed.operationType || 'operasi'}): ${parsed.error}`;
+        if (parsed && parsed.operationType) {
+          friendly = `Akses data (${parsed.operationType}) sedang mengalami kendala. Silakan coba muat ulang halaman.`;
         }
       } catch {
-        // Keep raw message
+        if (this.state.message && !this.state.message.includes('{') && this.state.message.length <= 160) {
+          friendly = this.state.message;
+        }
       }
       return (
         <div className="min-h-screen bg-[#F3F6FA] flex items-center justify-center p-6">
