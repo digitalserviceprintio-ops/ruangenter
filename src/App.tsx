@@ -1,4 +1,5 @@
 import React from 'react';
+import { AppInstallPrompt } from './components/AppInstallPrompt.tsx';
 import { AppShell } from './components/AppShell.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { EmailVerificationScreen, LoginScreen } from './components/LoginScreen.tsx';
@@ -177,6 +178,7 @@ export default function App() {
     <ErrorBoundary>
       <AppProvider>
         <WorkspaceRouter />
+        <AppInstallPrompt />
       </AppProvider>
     </ErrorBoundary>
   );

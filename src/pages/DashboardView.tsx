@@ -36,7 +36,6 @@ import { MobileDashboardView } from '../components/MobileDashboardView.tsx';
 import { PosAccrualTrendChart } from '../components/PosAccrualTrendChart.tsx';
 import { btnEmerald, btnPrimary, btnSecondary, EmptyState, StatusText } from '../components/ui.tsx';
 import { useIsDesktop } from '../hooks/useIsDesktop.ts';
-import { useRealtimeSales } from '../hooks/useRealtimeSales.ts';
 
 type RangeKey = 'today' | '7d' | 'month' | 'prev_month' | 'year' | 'custom';
 type UnitFilter = 'ALL' | 'STORE' | 'CASH' | 'LEGAL' | 'COSTUME' | 'DIGITAL';
@@ -78,7 +77,7 @@ const UNIT_META: { code: UnitFilter; icon: React.ComponentType<{ className?: str
 ];
 
 export function DashboardView() {
-  const { user, authReady, data, setRoute, unitLabels, getUnitLabel } = useApp();
+  const { user, data, setRoute, unitLabels, getUnitLabel, realtimeSync } = useApp();
   const isDesktop = useIsDesktop();
   const today = getJakartaToday();
   const [range, setRange] = useState<RangeKey>('month');
@@ -88,17 +87,11 @@ export function DashboardView() {
   const [customEnd, setCustomEnd] = useState(today);
   const gridRef = useRef<HTMLDivElement | null>(null);
 
-  const {
-    sales: liveSales,
-    isLive: salesLive,
-    lastSyncedAt: salesSyncedAt,
-    syncError: salesSyncError,
-  } = useRealtimeSales({
-    ownerId: user?.uid,
-    enabled: Boolean(authReady && user?.emailVerified),
-    fallbackSales: data?.sales || [],
-    maxRows: 150,
-  });
+  const liveSales = data?.sales || [];
+  const salesLive = realtimeSync.salesLive;
+  const salesSyncedAt = realtimeSync.salesSyncedAt;
+  const salesSyncError = realtimeSync.salesError;
+  void user;
 
   const handleRangeChange = (next: RangeKey) => {
     setRange(next);

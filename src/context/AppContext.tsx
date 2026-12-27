@@ -13,8 +13,12 @@ import {
   updateProfile,
   type User,
 } from 'firebase/auth';
-import { auth, googleProvider, testConnection } from '../lib/firebase.ts';
+import { auth, googleProvider } from '../lib/firebase.ts';
 import { loadAllWorkspaceData, type WorkspaceSnapshot } from '../lib/dataStore.ts';
+import {
+  useRealtimeUnitSync,
+  type RealtimeWorkspaceSyncState,
+} from '../hooks/useRealtimeUnitSync.ts';
 import { resolveUnitLabels } from '../lib/format.ts';
 import type { BusinessUnit, NavRoute, ReceiptData } from '../types.ts';
 
@@ -84,6 +88,7 @@ interface AppContextValue {
   unitLabels: Record<string, string>;
   getUnitLabel: (code: string) => string;
   applyBusinessUnitLocal: (unit: BusinessUnit) => void;
+  realtimeSync: RealtimeWorkspaceSyncState;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -109,7 +114,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    testConnection();
     const unsub = onAuthStateChanged(auth, (u) => {
       setUser(u);
       setAuthReady(true);
@@ -287,6 +291,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const realtimeSync = useRealtimeUnitSync({
+    ownerId: user?.uid,
+    enabled: Boolean(authReady && user?.emailVerified && data),
+    setData,
+  });
+
   return (
     <AppContext.Provider
       value={{
@@ -312,6 +322,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         unitLabels,
         getUnitLabel,
         applyBusinessUnitLocal,
+        realtimeSync,
       }}
     >
       {children}

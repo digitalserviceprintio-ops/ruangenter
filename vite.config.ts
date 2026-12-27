@@ -94,11 +94,45 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
-          type: 'classic',
-          suppressWarnings: true,
+          enabled: false,
         },
       }),
+      {
+        name: 'serve-dev-web-manifest',
+        apply: 'serve',
+        transformIndexHtml(html) {
+          if (html.includes('rel="manifest"')) return html;
+          return html.replace('</head>', '  <link rel="manifest" href="/manifest.webmanifest" />\n  </head>');
+        },
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            if (req.url === '/manifest.webmanifest') {
+              res.statusCode = 200;
+              res.setHeader('Content-Type', 'application/manifest+json');
+              res.end(
+                JSON.stringify({
+                  id: '/',
+                  name: 'MPOS Kasir',
+                  short_name: 'MPOS Kasir',
+                  description: 'Sistem kendali bisnis terpadu berbasis akuntansi akrual untuk lima unit usaha.',
+                  theme_color: '#142B46',
+                  background_color: '#F3F6FA',
+                  display: 'standalone',
+                  start_url: '/',
+                  scope: '/',
+                  icons: [
+                    { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+                    { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+                    { src: '/pwa-maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+                  ],
+                })
+              );
+              return;
+            }
+            next();
+          });
+        },
+      },
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',

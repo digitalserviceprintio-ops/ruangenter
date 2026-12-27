@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bluetooth, BluetoothConnected, Download, Loader2, Lock, Printer, Unlock, Upload } from 'lucide-react';
+import { Activity, Bluetooth, BluetoothConnected, CheckCircle2, Download, Loader2, Lock, Printer, RefreshCw, Unlock, Upload } from 'lucide-react';
 import { useApp } from '../context/AppContext.tsx';
 import {
   connectBluetoothPrinter,
@@ -8,9 +8,204 @@ import {
   printReceiptBluetooth,
   useBluetoothPrinter,
 } from '../lib/bluetoothPrinter.ts';
+import { runCoreCollectionMigration, type CoreMigrationReport } from '../lib/coreMigration.ts';
 import { logBackupAction, saveSettings } from '../lib/dataStore.ts';
-import { formatDateID, formatIDR, getJakartaNowISO, getJakartaToday } from '../lib/format.ts';
+import { verifyDatabaseConnection, type ConnectionHealthResult } from '../lib/databaseConfig.ts';
+import { formatDateID, formatIDR, getJakartaNowISO, getJakartaToday, roundMoney } from '../lib/format.ts';
 import { btnEmerald, btnPrimary, btnSecondary, Card, EmptyState, Field, inputCls, PageHeader, StatusText } from '../components/ui.tsx';
+
+function DatabaseHealthCard() {
+  const { data, user, realtimeSync, toast } = useApp();
+  const [checking, setChecking] = useState(false);
+  const [probe, setProbe] = useState<ConnectionHealthResult | null>(null);
+  const [report, setReport] = useState<CoreMigrationReport | null>(null);
+
+  if (!data || !user) return null;
+
+  const postedEntries = data.journalEntries.filter((e) => e.status === 'POSTED');
+  const totalDebit = roundMoney(postedEntries.reduce((s, e) => s + (e.totalDebit || 0), 0));
+  const totalCredit = roundMoney(postedEntries.reduce((s, e) => s + (e.totalCredit || 0), 0));
+  const journalDiff = roundMoney(Math.abs(totalDebit - totalCredit));
+  const journalBalanced = journalDiff <= 1;
+
+  const handleCheckHealth = async () => {
+    setChecking(true);
+    try {
+      const [conn, migration] = await Promise.all([
+        verifyDatabaseConnection(),
+        runCoreCollectionMigration(user.uid, { dryRun: true, queryLimit: 150 }),
+      ]);
+      setProbe(conn);
+      setReport(migration);
+      toast(
+        conn.connected && migration.totalIssues === 0
+          ? `Database sehat (${conn.latencyMs} ms) & seluruh data terintegrasi valid.`
+          : !conn.connected
+          ? conn.message
+          : `Pemeriksaan selesai dengan ${migration.totalIssues} catatan integritas.`,
+        conn.connected && migration.totalIssues === 0 ? 'success' : 'error'
+      );
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Gagal memeriksa kesehatan database.', 'error');
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const syncList = Object.values(realtimeSync.collections);
+
+  return (
+    <Card className="p-6 space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <Activity className="w-4 h-4 text-[#0D9A3D]" />
+            <h2 className="text-sm font-semibold text-[#142B46]">
+              Kesehatan Database &amp; Sinkronisasi Real-Time
+            </h2>
+          </div>
+          <p className="text-xs text-slate-500 mt-1">
+            Memantau koneksi cloud, sinkronisasi otomatis antar 5 unit usaha, dan keseimbangan jurnal akrual.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void handleCheckHealth()}
+          disabled={checking}
+          className={btnSecondary}
+        >
+          {checking ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <RefreshCw className="w-3.5 h-3.5 text-[#0D9A3D]" />
+          )}
+          {checking ? 'Memeriksa...' : 'Uji Kesehatan'}
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+          <div className="text-[11px] text-slate-500">Koneksi Cloud</div>
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <StatusText
+              text={
+                probe
+                  ? probe.status === 'online'
+                    ? 'Terhubung'
+                    : probe.status === 'slow'
+                    ? 'Lambat'
+                    : probe.status === 'offline'
+                    ? 'Offline'
+                    : 'Gangguan'
+                  : realtimeSync.hasError
+                  ? 'Perlu Cek'
+                  : realtimeSync.activeListeners > 0
+                  ? 'Aktif'
+                  : 'Menyiapkan'
+              }
+              tone={
+                probe
+                  ? probe.status === 'online'
+                    ? 'emerald'
+                    : probe.status === 'slow'
+                    ? 'amber'
+                    : 'red'
+                  : realtimeSync.hasError
+                  ? 'amber'
+                  : 'emerald'
+              }
+            />
+            {probe && (
+              <span className="text-xs font-mono text-slate-600 tabular-nums">
+                {probe.latencyMs} ms
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+          <div className="text-[11px] text-slate-500">Sinkronisasi Unit</div>
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <StatusText
+              text={realtimeSync.isFullyLive ? 'Real-Time Aktif' : `${realtimeSync.activeListeners}/${realtimeSync.totalListeners} Aktif`}
+              tone={realtimeSync.isFullyLive ? 'emerald' : realtimeSync.hasError ? 'amber' : 'slate'}
+            />
+            {realtimeSync.lastSyncedAt && (
+              <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+                {new Date(realtimeSync.lastSyncedAt).toLocaleTimeString('id-ID', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  second: '2-digit',
+                })}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+          <div className="text-[11px] text-slate-500">Keseimbangan Jurnal</div>
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <StatusText
+              text={journalBalanced ? 'Seimbang' : `Selisih ${formatIDR(journalDiff)}`}
+              tone={journalBalanced ? 'emerald' : 'red'}
+            />
+            <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+              {postedEntries.length} jurnal
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        {syncList.map((item) => (
+          <div
+            key={item.key}
+            className="rounded-xl border border-slate-200 px-3 py-2.5 flex items-center justify-between gap-2 text-xs"
+          >
+            <div className="min-w-0">
+              <div className="font-medium text-[#142B46] truncate">{item.label}</div>
+              <div className="text-[11px] text-slate-500 tabular-nums">
+                {item.rowCount} data
+              </div>
+            </div>
+            <CheckCircle2
+              className={`w-4 h-4 shrink-0 ${
+                item.error
+                  ? 'text-red-500'
+                  : item.isLive
+                  ? 'text-[#0D9A3D]'
+                  : 'text-slate-300'
+              }`}
+            />
+          </div>
+        ))}
+      </div>
+
+      {report && (
+        <div
+          className={`rounded-xl border px-4 py-3 text-xs ${
+            report.totalIssues === 0
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              : 'bg-amber-50 border-amber-200 text-amber-900'
+          }`}
+        >
+          <div className="font-semibold">
+            {report.totalIssues === 0
+              ? 'Validasi integritas skema lulus tanpa temuan.'
+              : `Ditemukan ${report.totalIssues} catatan integritas yang perlu ditinjau.`}
+          </div>
+          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] opacity-90">
+            {report.summaries.map((s) => (
+              <span key={s.collection}>
+                {s.label}: {s.valid}/{s.checked} valid
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
 
 export function SettingsView() {
   const { data, user, refreshData, toast } = useApp();
@@ -71,6 +266,7 @@ export function SettingsView() {
           </div>
         </form>
       </Card>
+      <DatabaseHealthCard />
     </div>
   );
 }

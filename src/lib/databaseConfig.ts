@@ -1,5 +1,5 @@
 import firebaseConfig from '../../firebase-applet-config.json';
-import { auth, db, testConnection } from './firebase.ts';
+import { auth, db, probeDatabaseHealth, type DatabaseProbeResult } from './firebase.ts';
 
 export const SCHEMA_VERSION = 1;
 
@@ -13,7 +13,7 @@ export interface DatabaseConnectionConfig {
 }
 
 /**
- * Konfigurasi koneksi database cloud terpusat untuk Ruang Enter.
+ * Konfigurasi koneksi database cloud terpusat untuk MPOS Kasir.
  * Memakai konfigurasi Firebase Firestore aktif tanpa menyimpan kredensial rahasia di kode.
  */
 export const DATABASE_CONFIG: DatabaseConnectionConfig = {
@@ -36,7 +36,7 @@ export interface CoreCollectionSchemaSpec {
 }
 
 /**
- * Definisi skema 4 koleksi utama Ruang Enter yang disinkronkan dengan
+ * Definisi skema 4 koleksi utama MPOS Kasir yang disinkronkan dengan
  * firebase-blueprint.json dan firestore.rules.
  */
 export const CORE_COLLECTION_SCHEMAS: Readonly<
@@ -118,6 +118,7 @@ export const CORE_COLLECTION_SCHEMAS: Readonly<
       supplierName: 120,
       unitCode: 20,
       unitLabel: 20,
+      imageUrl: 300,
       updatedAt: 40,
     },
     allowedUnits: ['STORE', 'CASH', 'LEGAL', 'COSTUME', 'DIGITAL', 'GENERAL'],
@@ -161,6 +162,9 @@ export const CORE_COLLECTION_SCHEMAS: Readonly<
 
 export interface ConnectionHealthResult {
   connected: boolean;
+  status: DatabaseProbeResult['status'];
+  latencyMs: number;
+  message: string;
   engine: DatabaseConnectionConfig['engine'];
   databaseId: string;
   authenticated: boolean;
@@ -169,17 +173,20 @@ export interface ConnectionHealthResult {
 }
 
 /**
- * Memverifikasi kesiapan koneksi database cloud aktif dan status autentikasi sesi.
+ * Memverifikasi kesiapan koneksi database cloud aktif, latensi, dan status autentikasi sesi.
  */
 export async function verifyDatabaseConnection(): Promise<ConnectionHealthResult> {
-  const connected = await testConnection();
+  const probe = await probeDatabaseHealth();
   return {
-    connected,
+    connected: probe.connected,
+    status: probe.status,
+    latencyMs: probe.latencyMs,
+    message: probe.message,
     engine: DATABASE_CONFIG.engine,
     databaseId: DATABASE_CONFIG.databaseId,
     authenticated: Boolean(auth.currentUser && auth.currentUser.emailVerified),
     schemaVersion: SCHEMA_VERSION,
-    checkedAt: new Date().toISOString(),
+    checkedAt: probe.checkedAt,
   };
 }
 
